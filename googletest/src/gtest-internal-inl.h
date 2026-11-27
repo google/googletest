@@ -51,6 +51,10 @@
 
 #include "gtest/internal/gtest-port.h"
 
+#if defined(GTEST_HAS_ABSL) && defined(GTEST_NO_ABSL_FLAGS)
+#include "absl/flags/reflection.h"
+#endif
+
 #if GTEST_CAN_STREAM_RESULTS_
 #include <arpa/inet.h>  // NOLINT
 #include <netdb.h>      // NOLINT
@@ -215,6 +219,11 @@ class GTestFlagSaver {
   int32_t stack_trace_depth_;
   std::string stream_result_to_;
   bool throw_on_failure_;
+#if defined(GTEST_HAS_ABSL) && defined(GTEST_NO_ABSL_FLAGS)
+  // Saves and restores registered Abseil flags. GoogleTest's own flags are not
+  // Abseil flags when GTEST_NO_ABSL_FLAGS is defined and are saved above.
+  ::absl::FlagSaver absl_flag_saver_;
+#endif
 };
 
 // Converts a Unicode code point to a narrow string in UTF-8 encoding.
