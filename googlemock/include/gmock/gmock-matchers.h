@@ -4034,7 +4034,7 @@ class [[nodiscard]] ContainsSubsequenceMatcherImpl
       *os << "does not contain an empty sequence";
       return;
     }
-    *os << "does not contain in order a subsequence of elements that matches ";
+    *os << "does not contain in order a subsequence of elements that matches: ";
     for (size_t i = 0; i != matchers_.size(); ++i) {
       if (i > 0) {
         *os << ", then ";
