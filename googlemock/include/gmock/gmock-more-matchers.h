@@ -42,6 +42,8 @@
 
 #include <ostream>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "gmock/gmock-matchers.h"
 
@@ -56,16 +58,39 @@ namespace internal {
 // Implements the polymorphic IsEmpty matcher, which
 // can be used as a Matcher<T> as long as T is either a container that defines
 // empty() and size() (e.g. std::vector or std::string), or a C-style string.
+template <typename T, typename = void>
+struct has_size : std::false_type {};
+
+template <typename T>
+struct has_size<T, std::void_t<decltype(std::declval<const T&>().size())>>
+    : std::true_type {};
+
 class [[nodiscard]] IsEmptyMatcher {
  public:
   // Matches anything that defines empty() and size().
-  template <typename MatcheeContainerType>
+  template <typename MatcheeContainerType,
+            std::enable_if_t<has_size<MatcheeContainerType>::value,
+                             int> = 0>
   bool MatchAndExplain(const MatcheeContainerType& c,
                        MatchResultListener* listener) const {
     if (c.empty()) {
       return true;
     }
     *listener << "whose size is " << c.size();
+    return false;
+  }
+
+  // Matches containers that define empty() but not size(), such as
+  // std::forward_list.
+  template <typename MatcheeContainerType,
+            std::enable_if_t<!has_size<MatcheeContainerType>::value,
+                             int> = 0>
+  bool MatchAndExplain(const MatcheeContainerType& c,
+                       MatchResultListener* listener) const {
+    if (c.empty()) {
+      return true;
+    }
+    *listener << "which is not empty";
     return false;
   }
 

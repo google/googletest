@@ -31,6 +31,7 @@
 //
 // This file tests some commonly used argument matchers.
 
+#include <forward_list>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -1068,6 +1069,14 @@ TEST(IsEmptyTest, MatchesContainer) {
   const Matcher<std::vector<int>> m = IsEmpty();
   std::vector<int> a = {};
   std::vector<int> b = {1};
+  EXPECT_TRUE(m.Matches(a));
+  EXPECT_FALSE(m.Matches(b));
+}
+
+TEST(IsEmptyTest, MatchesContainerWithoutSize) {
+  const Matcher<std::forward_list<int>> m = IsEmpty();
+  std::forward_list<int> a = {};
+  std::forward_list<int> b = {1};
   EXPECT_TRUE(m.Matches(a));
   EXPECT_FALSE(m.Matches(b));
 }
