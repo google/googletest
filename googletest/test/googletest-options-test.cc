@@ -117,6 +117,8 @@ TEST(OutputFileHelpersTest, GetCurrentExecutableName) {
   const bool success = exe_str == "app";
 #elif defined(__EMSCRIPTEN__)
   const bool success = exe_str == "patched_googletest-options-test.js";
+#elif defined(__VXWORKS__)
+  const bool success = exe_str == "googletest-options-test.vxe";
 #else
   const bool success =
       exe_str == "googletest-options-test" || exe_str == "gtest_all_test" ||
