@@ -32,9 +32,13 @@
 // This file tests some commonly used argument matchers.
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <forward_list>
+#include <iterator>
 #include <memory>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -171,6 +175,76 @@ TEST(IsEmptyTest, WorksWithMoveOnly) {
   ContainerHelper helper;
   EXPECT_CALL(helper, Call(IsEmpty()));
   helper.Call({});
+}
+
+TEST(IsEmptyTest, WorksWithEmptyAndRangeWithoutSize) {
+  EXPECT_THAT(std::forward_list<int>(), IsEmpty());
+  EXPECT_THAT(std::forward_list<int>({1, 2}), Not(IsEmpty()));
+  EXPECT_EQ("whose size is 2",
+            Explain(IsEmpty(), std::forward_list<int>({1, 2})));
+}
+
+TEST(IsEmptyTest, WorksWithEmptyAndInputRangeWithoutSize) {
+  struct InputRange {
+    bool empty() const { return first == last; }
+    std::istream_iterator<int> begin() const { return first; }
+    std::istream_iterator<int> end() const { return last; }
+    std::istream_iterator<int> first, last;
+  };
+  std::istringstream in("1 2");
+  const InputRange range = {std::istream_iterator<int>(in), {}};
+  EXPECT_THAT(InputRange(), IsEmpty());
+  EXPECT_THAT(range, Not(IsEmpty()));
+  EXPECT_EQ("whose size is unknown", Explain(IsEmpty(), range));
+}
+
+TEST(IsEmptyTest, WorksWithEmptyOnly) {
+  struct EmptyOnly {
+    bool empty() const { return is_empty; }
+    bool is_empty;
+  };
+
+  EXPECT_THAT(EmptyOnly{true}, IsEmpty());
+  EXPECT_THAT(EmptyOnly{false}, Not(IsEmpty()));
+  EXPECT_EQ("whose size is unknown", Explain(IsEmpty(), EmptyOnly{false}));
+}
+
+TEST(IsEmptyTest, WorksWithSizeOnly) {
+  struct SizeOnly {
+    size_t size() const { return n; }
+    size_t n;
+  };
+
+  EXPECT_THAT(SizeOnly{0}, IsEmpty());
+  EXPECT_THAT(SizeOnly{2}, Not(IsEmpty()));
+  EXPECT_EQ("whose size is 2", Explain(IsEmpty(), SizeOnly{2}));
+}
+
+TEST(IsEmptyTest, WorksWithForwardRange) {
+  struct ForwardRange {
+    std::forward_list<int>::const_iterator begin() const { return first; }
+    std::forward_list<int>::const_iterator end() const { return last; }
+    std::forward_list<int>::const_iterator first, last;
+  };
+
+  const std::forward_list<int> list = {1, 2};
+  const ForwardRange range = {list.begin(), list.end()};
+  EXPECT_THAT(ForwardRange(), IsEmpty());
+  EXPECT_THAT(range, Not(IsEmpty()));
+  EXPECT_EQ("whose size is 2", Explain(IsEmpty(), range));
+}
+
+TEST(IsEmptyTest, WorksWithInputRange) {
+  struct InputRange {
+    std::istream_iterator<int> begin() const { return first; }
+    std::istream_iterator<int> end() const { return last; }
+    std::istream_iterator<int> first, last;
+  };
+  std::istringstream in("1 2");
+  const InputRange range = {std::istream_iterator<int>(in), {}};
+  EXPECT_THAT(InputRange(), IsEmpty());
+  EXPECT_THAT(range, Not(IsEmpty()));
+  EXPECT_EQ("whose size is unknown", Explain(IsEmpty(), range));
 }
 
 TEST(IsTrueTest, IsTrueIsFalse) {

@@ -40,8 +40,11 @@
 #ifndef GOOGLEMOCK_INCLUDE_GMOCK_GMOCK_MORE_MATCHERS_H_
 #define GOOGLEMOCK_INCLUDE_GMOCK_GMOCK_MORE_MATCHERS_H_
 
+#include <iterator>
 #include <ostream>
 #include <string>
+#include <string_view>
+#include <type_traits>
 
 #include "gmock/gmock-matchers.h"
 
@@ -54,18 +57,54 @@ GTEST_DISABLE_MSC_WARNINGS_PUSH_(4100)
 namespace internal {
 
 // Implements the polymorphic IsEmpty matcher, which
-// can be used as a Matcher<T> as long as T is either a container that defines
-// empty() and size() (e.g. std::vector or std::string), or a C-style string.
+// can be used as a Matcher<T> as long as T is a container that defines empty()
+// or size(), a range, or a C-style string.
 class [[nodiscard]] IsEmptyMatcher {
  public:
-  // Matches anything that defines empty() and size().
   template <typename MatcheeContainerType>
   bool MatchAndExplain(const MatcheeContainerType& c,
                        MatchResultListener* listener) const {
-    if (c.empty()) {
-      return true;
+    using P = const MatcheeContainerType*;
+
+    constexpr bool kHasEmpty =
+        !std::is_void_v<decltype(Empty(std::declval<P>()))>;
+    constexpr bool kHasSize =
+        !std::is_void_v<decltype(Size(std::declval<P>()))>;
+    constexpr bool kHasBegin =
+        !std::is_void_v<decltype(Begin(std::declval<P>()))>;
+
+    if constexpr (kHasEmpty) {
+      if (std::empty(c)) {
+        return true;
+      }
+
+      if (listener->IsInterested()) {
+        if constexpr (kHasSize) {
+          PrintSize(std::size(c), listener);
+        } else if constexpr (kHasBegin) {
+          PrintDistance(std::begin(c), std::end(c), listener);
+        } else {
+          PrintUnknownSize(listener);
+        }
+      }
+    } else if constexpr (kHasSize) {
+      const auto size = std::size(c);
+      if (size == 0) {
+        return true;
+      }
+      if (listener->IsInterested()) {
+        PrintSize(size, listener);
+      }
+    } else {
+      const auto begin = std::begin(c);
+      const auto end = std::end(c);
+      if (begin == end) {
+        return true;
+      }
+      if (listener->IsInterested()) {
+        PrintDistance(begin, end, listener);
+      }
     }
-    *listener << "whose size is " << c.size();
     return false;
   }
 
@@ -74,7 +113,7 @@ class [[nodiscard]] IsEmptyMatcher {
     if (s == nullptr) {
       return false;
     }
-    return MatchAndExplain(std::string(s), listener);
+    return MatchAndExplain(std::string_view(s), listener);
   }
 
 #if GTEST_HAS_STD_WSTRING
@@ -83,7 +122,7 @@ class [[nodiscard]] IsEmptyMatcher {
     if (s == nullptr) {
       return false;
     }
-    return MatchAndExplain(std::wstring(s), listener);
+    return MatchAndExplain(std::wstring_view(s), listener);
   }
 #endif  // GTEST_HAS_STD_WSTRING
 
@@ -91,13 +130,52 @@ class [[nodiscard]] IsEmptyMatcher {
   void DescribeTo(std::ostream* os) const { *os << "is empty"; }
 
   void DescribeNegationTo(std::ostream* os) const { *os << "isn't empty"; }
+
+ private:
+  template <typename SizeType>
+  static void PrintSize(const SizeType& size, MatchResultListener* listener) {
+    *listener << "whose size is " << size;
+  }
+
+  static void PrintUnknownSize(MatchResultListener* listener) {
+    *listener << "whose size is unknown";
+  }
+
+  // Counting the elements of a single-pass range would consume it.
+  template <typename It>
+  static void PrintDistance(const It& begin,
+                            /* non-deduced type */
+                            const std::enable_if_t<true, It>& end,
+                            MatchResultListener* listener) {
+    if constexpr (std::is_base_of_v<
+                      std::forward_iterator_tag,
+                      typename std::iterator_traits<It>::iterator_category>) {
+      PrintSize(std::distance(begin, end), listener);
+    } else {
+      PrintUnknownSize(listener);
+    }
+  }
+
+  // Doesn't actually need to be implemented.
+  template <class C>
+  static decltype(std::begin(std::declval<const C&>())) Begin(const C*);
+  static void Begin(const void*);
+
+  // Doesn't actually need to be implemented.
+  template <class C>
+  static decltype(std::empty(std::declval<const C&>())) Empty(const C*);
+  static void Empty(const void*);
+
+  // Doesn't actually need to be implemented.
+  template <class C>
+  static decltype(std::size(std::declval<const C&>())) Size(const C*);
+  static void Size(const void*);
 };
 
 }  // namespace internal
 
-// Creates a polymorphic matcher that matches an empty container or C-style
-// string. The container must support both size() and empty(), which all
-// STL-like containers provide.
+// Creates a polymorphic matcher that checks if the given object is empty. See
+// the matcher documentation for details on what types are supported.
 inline PolymorphicMatcher<internal::IsEmptyMatcher> IsEmpty() {
   return MakePolymorphicMatcher(internal::IsEmptyMatcher());
 }
