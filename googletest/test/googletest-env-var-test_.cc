@@ -60,6 +60,11 @@ void PrintFlag(const char* flag) {
     return;
   }
 
+  if (strcmp(flag, "death_test_disable_core_dumps") == 0) {
+    cout << GTEST_FLAG_GET(death_test_disable_core_dumps);
+    return;
+  }
+
   if (strcmp(flag, "death_test_style") == 0) {
     cout << GTEST_FLAG_GET(death_test_style);
     return;

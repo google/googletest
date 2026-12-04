@@ -46,6 +46,9 @@ using testing::internal::AlwaysTrue;
 #include <fcntl.h>   // For O_BINARY
 #include <io.h>
 #else
+#ifndef GTEST_OS_FUCHSIA
+#include <sys/resource.h>
+#endif                 // !GTEST_OS_FUCHSIA
 #include <sys/wait.h>  // For waitpid.
 #include <unistd.h>
 #endif  // GTEST_OS_WINDOWS
@@ -58,6 +61,7 @@ using testing::internal::AlwaysTrue;
 #include <vector>
 
 #ifdef GTEST_OS_LINUX
+#include <sys/prctl.h>
 #include <sys/time.h>
 #endif  // GTEST_OS_LINUX
 
@@ -1352,6 +1356,133 @@ TEST(InDeathTestChildDeathTest, ReportsDeathTestCorrectlyInThreadSafeStyle) {
       },
       "Inside");
 }
+
+#if !defined(GTEST_OS_WINDOWS) && !defined(GTEST_OS_FUCHSIA) && \
+    defined(RLIMIT_CORE)
+
+class ScopedCoreLimitRestore {
+ public:
+  ScopedCoreLimitRestore()
+      : valid_(getrlimit(RLIMIT_CORE, &saved_limit_) == 0) {}
+  ~ScopedCoreLimitRestore() {
+    if (valid_) {
+      (void)setrlimit(RLIMIT_CORE, &saved_limit_);
+    }
+  }
+  bool valid() const { return valid_; }
+  const struct rlimit& saved_limit() const { return saved_limit_; }
+
+ private:
+  struct rlimit saved_limit_{};
+  bool valid_;
+};
+
+void AssertCoreDumpsDisabledInDeathTestChild(const char* style) {
+  ScopedCoreLimitRestore restore;
+  ASSERT_TRUE(restore.valid());
+  GTEST_FLAG_SET(death_test_style, style);
+  GTEST_FLAG_SET(death_test_disable_core_dumps, true);
+
+  struct rlimit before = restore.saved_limit();
+  if (before.rlim_max != 0) {
+    before.rlim_cur = before.rlim_max;
+    ASSERT_EQ(0, setrlimit(RLIMIT_CORE, &before));
+#ifdef GTEST_OS_LINUX
+    constexpr rlim_t kExpectedChildSoftLimit = 1;
+#else
+    constexpr rlim_t kExpectedChildSoftLimit = 0;
+#endif
+    EXPECT_DEATH(
+        {
+          struct rlimit child_limit{};
+          if (getrlimit(RLIMIT_CORE, &child_limit) == 0 &&
+              child_limit.rlim_cur == kExpectedChildSoftLimit) {
+            fputs("core_dumps_disabled", stderr);
+          }
+          fflush(stderr);
+          _Exit(1);
+        },
+        "core_dumps_disabled");
+
+    struct rlimit after{};
+    ASSERT_EQ(0, getrlimit(RLIMIT_CORE, &after));
+    EXPECT_EQ(after.rlim_cur, before.rlim_cur);
+    return;
+  }
+
+#if defined(GTEST_OS_LINUX) && defined(PR_GET_DUMPABLE)
+  const int dumpable_before = prctl(PR_GET_DUMPABLE);
+  EXPECT_DEATH(
+      {
+        if (prctl(PR_GET_DUMPABLE) == 0) {
+          fputs("dumpable_disabled", stderr);
+        }
+        fflush(stderr);
+        _Exit(1);
+      },
+      "dumpable_disabled");
+  EXPECT_EQ(prctl(PR_GET_DUMPABLE), dumpable_before);
+#endif  // defined(GTEST_OS_LINUX) && defined(PR_GET_DUMPABLE)
+}
+
+void AssertCoreDumpsPreservedWhenFlagFalse(const char* style) {
+  ScopedCoreLimitRestore restore;
+  ASSERT_TRUE(restore.valid());
+  GTEST_FLAG_SET(death_test_style, style);
+  GTEST_FLAG_SET(death_test_disable_core_dumps, false);
+
+  struct rlimit before = restore.saved_limit();
+  if (before.rlim_max > 1) {
+    before.rlim_cur = (before.rlim_max >= 4096) ? 4096 : before.rlim_max;
+    ASSERT_EQ(0, setrlimit(RLIMIT_CORE, &before));
+    EXPECT_DEATH(
+        {
+          struct rlimit child_limit{};
+          if (getrlimit(RLIMIT_CORE, &child_limit) == 0 &&
+              child_limit.rlim_cur == before.rlim_cur) {
+            fputs("core_limit_preserved", stderr);
+          }
+          fflush(stderr);
+          _Exit(1);
+        },
+        "core_limit_preserved");
+    return;
+  }
+
+#if defined(GTEST_OS_LINUX) && defined(PR_GET_DUMPABLE)
+  const int dumpable_before = prctl(PR_GET_DUMPABLE);
+  ASSERT_GE(dumpable_before, 0);
+  EXPECT_DEATH(
+      {
+        if (prctl(PR_GET_DUMPABLE) == dumpable_before) {
+          fputs("dumpable_preserved", stderr);
+        }
+        fflush(stderr);
+        _Exit(1);
+      },
+      "dumpable_preserved");
+#endif  // defined(GTEST_OS_LINUX) && defined(PR_GET_DUMPABLE)
+}
+
+TEST(DisableCoreDumpsDeathTest, DisablesCoreDumpsInFastStyle) {
+  AssertCoreDumpsDisabledInDeathTestChild("fast");
+}
+
+TEST(DisableCoreDumpsDeathTest, DisablesCoreDumpsInThreadSafeStyle) {
+  AssertCoreDumpsDisabledInDeathTestChild("threadsafe");
+}
+
+TEST(DisableCoreDumpsDeathTest,
+     PreservesCoreDumpsWhenDisabledByFlagInFastStyle) {
+  AssertCoreDumpsPreservedWhenFlagFalse("fast");
+}
+
+TEST(DisableCoreDumpsDeathTest,
+     PreservesCoreDumpsWhenDisabledByFlagInThreadSafeStyle) {
+  AssertCoreDumpsPreservedWhenFlagFalse("threadsafe");
+}
+
+#endif  // !GTEST_OS_WINDOWS && !GTEST_OS_FUCHSIA && RLIMIT_CORE
 
 void DieWithMessage(const char* message) {
   fputs(message, stderr);

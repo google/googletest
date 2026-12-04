@@ -6766,6 +6766,9 @@ static const char kColorEncodedHelpMessage[] =
     "death_test_style=@Y(@Gfast@Y|@Gthreadsafe@Y)@D\n"
     "      Set the default death test style.\n"
     "  @G--" GTEST_FLAG_PREFIX_
+    "death_test_disable_core_dumps@D\n"
+    "      Disable core dumps in death test child processes.\n"
+    "  @G--" GTEST_FLAG_PREFIX_
     "death_test_use_fork@D\n"
     "      Use fork() instead of clone() to spawn death test child processes.\n"
 #endif  // GTEST_HAS_DEATH_TEST && !GTEST_OS_WINDOWS
@@ -6816,6 +6819,7 @@ static bool ParseGoogleTestFlag(const char* const arg) {
   GTEST_INTERNAL_PARSE_FLAG(break_on_failure);
   GTEST_INTERNAL_PARSE_FLAG(catch_exceptions);
   GTEST_INTERNAL_PARSE_FLAG(color);
+  GTEST_INTERNAL_PARSE_FLAG(death_test_disable_core_dumps);
   GTEST_INTERNAL_PARSE_FLAG(death_test_style);
   GTEST_INTERNAL_PARSE_FLAG(death_test_use_fork);
   GTEST_INTERNAL_PARSE_FLAG(fail_fast);
