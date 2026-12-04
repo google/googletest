@@ -6377,6 +6377,29 @@ TEST_F(FlagfileTest, SeveralFlags) {
 
   GTEST_TEST_PARSING_FLAGS_(argv, argv2, expected_flags, false);
 }
+
+// Tests passing flags via --gtest_flagfile with CRLF (\r\n) line endings,
+// blank CRLF lines, and a trailing \r on the last line.
+TEST_F(FlagfileTest, CrLfLineEndings) {
+  internal::FilePath flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=abc\r\n"
+                     "\r\n"
+                     "--" GTEST_FLAG_PREFIX_ "repeat=2\r\n"
+                     "--" GTEST_FLAG_PREFIX_ "list_tests\r"));
+  std::string flagfile_flag =
+      std::string("--" GTEST_FLAG_PREFIX_ "flagfile=") + flagfile_path.c_str();
+
+  const char* argv[] = {"foo.exe", flagfile_flag.c_str(), nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  Flags expected_flags;
+  expected_flags.filter = "abc";
+  expected_flags.repeat = 2;
+  expected_flags.list_tests = true;
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, expected_flags, false);
+}
 #endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
 
 // Tests current_test_info() in UnitTest.
