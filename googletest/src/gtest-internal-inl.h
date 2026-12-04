@@ -146,6 +146,8 @@ class GTestFlagSaver {
     break_on_failure_ = GTEST_FLAG_GET(break_on_failure);
     catch_exceptions_ = GTEST_FLAG_GET(catch_exceptions);
     color_ = GTEST_FLAG_GET(color);
+    death_test_disable_core_dumps_ =
+        GTEST_FLAG_GET(death_test_disable_core_dumps);
     death_test_style_ = GTEST_FLAG_GET(death_test_style);
     death_test_use_fork_ = GTEST_FLAG_GET(death_test_use_fork);
     fail_fast_ = GTEST_FLAG_GET(fail_fast);
@@ -172,6 +174,8 @@ class GTestFlagSaver {
     GTEST_FLAG_SET(break_on_failure, break_on_failure_);
     GTEST_FLAG_SET(catch_exceptions, catch_exceptions_);
     GTEST_FLAG_SET(color, color_);
+    GTEST_FLAG_SET(death_test_disable_core_dumps,
+                   death_test_disable_core_dumps_);
     GTEST_FLAG_SET(death_test_style, death_test_style_);
     GTEST_FLAG_SET(death_test_use_fork, death_test_use_fork_);
     GTEST_FLAG_SET(filter, filter_);
@@ -198,6 +202,7 @@ class GTestFlagSaver {
   bool break_on_failure_;
   bool catch_exceptions_;
   std::string color_;
+  bool death_test_disable_core_dumps_;
   std::string death_test_style_;
   bool death_test_use_fork_;
   bool fail_fast_;

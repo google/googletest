@@ -98,6 +98,7 @@ class GTestEnvVarTest(gtest_test_utils.TestCase):
     TestFlag('catch_exceptions', '0', '1')
 
     if IS_LINUX:
+      TestFlag('death_test_disable_core_dumps', '1', '0')
       TestFlag('death_test_use_fork', '1', '0')
       TestFlag('stack_trace_depth', '0', '100')
 

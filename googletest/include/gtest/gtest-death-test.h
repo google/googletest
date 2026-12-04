@@ -49,6 +49,10 @@
 // after forking.
 GTEST_DECLARE_string_(death_test_style);
 
+// This flag controls whether death test child processes attempt to disable core
+// dumps before executing the death test statement.
+GTEST_DECLARE_bool_(death_test_disable_core_dumps);
+
 namespace testing {
 
 #ifdef GTEST_HAS_DEATH_TEST
