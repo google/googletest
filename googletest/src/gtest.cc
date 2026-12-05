@@ -4498,7 +4498,7 @@ void XmlUnitTestResultPrinter::PrintXmlTestsList(
 
   int total_tests = 0;
   for (auto test_suite : test_suites) {
-    total_tests += test_suite->total_test_count();
+    total_tests += test_suite->reportable_test_count();
   }
   OutputXmlAttribute(stream, kTestsuites, "tests",
                      StreamableToString(total_tests));
@@ -4506,6 +4506,7 @@ void XmlUnitTestResultPrinter::PrintXmlTestsList(
   *stream << ">\n";
 
   for (auto test_suite : test_suites) {
+    if (test_suite->reportable_test_count() == 0) continue;
     PrintXmlTestSuite(stream, *test_suite);
   }
   *stream << "</" << kTestsuites << ">\n";
@@ -4989,18 +4990,21 @@ void JsonUnitTestResultPrinter::PrintJsonTestList(
   *stream << "{\n";
   int total_tests = 0;
   for (auto test_suite : test_suites) {
-    total_tests += test_suite->total_test_count();
+    total_tests += test_suite->reportable_test_count();
   }
   OutputJsonKey(stream, kTestsuites, "tests", total_tests, kIndent);
 
   OutputJsonKey(stream, kTestsuites, "name", "AllTests", kIndent);
   *stream << kIndent << "\"" << kTestsuites << "\": [\n";
 
-  for (size_t i = 0; i < test_suites.size(); ++i) {
-    if (i != 0) {
+  bool first = true;
+  for (auto test_suite : test_suites) {
+    if (test_suite->reportable_test_count() == 0) continue;
+    if (!first) {
       *stream << ",\n";
     }
-    PrintJsonTestSuite(stream, *test_suites[i]);
+    first = false;
+    PrintJsonTestSuite(stream, *test_suite);
   }
 
   *stream << "\n"
@@ -5015,7 +5019,7 @@ std::string JsonUnitTestResultPrinter::TestPropertiesAsJson(
   for (int i = 0; i < result.test_property_count(); ++i) {
     const TestProperty& property = result.GetTestProperty(i);
     attributes << ",\n"
-               << indent << "\"" << property.key() << "\": " << "\""
+               << indent << "\"" << EscapeJson(property.key()) << "\": " << "\""
                << EscapeJson(property.value()) << "\"";
   }
   return attributes.GetString();
