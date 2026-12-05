@@ -355,6 +355,13 @@ cc_test(
 )
 
 cc_test(
+    name = "googletest-scoped-trace-same-line-test",
+    size = "small",
+    srcs = ["googletest-scoped-trace-same-line-test.cc"],
+    deps = ["//:gtest_main"],
+)
+
+cc_test(
     name = "gtest_skip_in_environment_setup_test",
     size = "small",
     srcs = ["gtest_skip_in_environment_setup_test.cc"],

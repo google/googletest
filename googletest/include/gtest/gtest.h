@@ -2123,16 +2123,14 @@ class GTEST_API_ [[nodiscard]] ScopedTrace {
 //
 // The message argument can be anything streamable to std::ostream.
 //
-// In the implementation, we include the current line number as part
-// of the dummy variable name, thus allowing multiple SCOPED_TRACE()s
-// to appear in the same block - as long as they are on different
-// lines.
+// The dummy variable name includes a unique counter value, so multiple
+// SCOPED_TRACE()s may appear on the same line.
 //
 // Assuming that each thread maintains its own stack of traces.
 // Therefore, a SCOPED_TRACE() would (correctly) only affect the
 // assertions in its own thread.
-#define SCOPED_TRACE(message)                                               \
-  const ::testing::ScopedTrace GTEST_CONCAT_TOKEN_(gtest_trace_, __LINE__)( \
+#define SCOPED_TRACE(message)                                                 \
+  const ::testing::ScopedTrace GTEST_CONCAT_TOKEN_(gtest_trace_, __COUNTER__)( \
       __FILE__, __LINE__, (message))
 
 // Compile-time assertion for type equality.
