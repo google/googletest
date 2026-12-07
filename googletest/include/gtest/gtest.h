@@ -137,6 +137,9 @@ GTEST_DECLARE_int32_(repeat);
 // only torn down once, for the last.
 GTEST_DECLARE_bool_(recreate_environments_when_repeating);
 
+// Controls whether global test environments are deleted after RUN_ALL_TESTS().
+GTEST_DECLARE_bool_(delete_environment_on_teardown);
+
 // Together these flags determine which tests are run if the test is sharded.
 GTEST_DECLARE_int32_(shard_index);
 GTEST_DECLARE_int32_(total_shards);

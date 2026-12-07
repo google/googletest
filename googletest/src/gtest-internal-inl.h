@@ -160,6 +160,8 @@ class GTestFlagSaver {
     repeat_ = GTEST_FLAG_GET(repeat);
     recreate_environments_when_repeating_ =
         GTEST_FLAG_GET(recreate_environments_when_repeating);
+    delete_environment_on_teardown_ =
+    GTEST_FLAG_GET(delete_environment_on_teardown);
     shuffle_ = GTEST_FLAG_GET(shuffle);
     stack_trace_depth_ = GTEST_FLAG_GET(stack_trace_depth);
     stream_result_to_ = GTEST_FLAG_GET(stream_result_to);
@@ -186,6 +188,8 @@ class GTestFlagSaver {
     GTEST_FLAG_SET(repeat, repeat_);
     GTEST_FLAG_SET(recreate_environments_when_repeating,
                    recreate_environments_when_repeating_);
+    GTEST_FLAG_SET(delete_environment_on_teardown,
+               delete_environment_on_teardown_);
     GTEST_FLAG_SET(shuffle, shuffle_);
     GTEST_FLAG_SET(stack_trace_depth, stack_trace_depth_);
     GTEST_FLAG_SET(stream_result_to, stream_result_to_);
@@ -211,6 +215,7 @@ class GTestFlagSaver {
   int32_t random_seed_;
   int32_t repeat_;
   bool recreate_environments_when_repeating_;
+  bool delete_environment_on_teardown_;
   bool shuffle_;
   int32_t stack_trace_depth_;
   std::string stream_result_to_;

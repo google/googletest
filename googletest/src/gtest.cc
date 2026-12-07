@@ -376,6 +376,12 @@ GTEST_DEFINE_bool_(
     "there is no last run, the environments will always be recreated to avoid "
     "leaks.");
 
+GTEST_DEFINE_bool_(
+    delete_environment_on_teardown,
+    testing::internal::BoolFromGTestEnv("delete_environment_on_teardown", true),
+    "Controls whether global test environments are deleted after "
+    "RUN_ALL_TESTS(). Set to false to retain them for subsequent calls.");
+
 GTEST_DEFINE_bool_(show_internal_stack_frames, false,
                    "True if and only if " GTEST_NAME_
                    " should include internal stack frames when "
@@ -6151,8 +6157,7 @@ bool UnitTestImpl::RunAllTests() {
 
   repeater->OnTestProgramEnd(*parent_);
   // Destroy environments in normal code, not in static teardown.
-  bool delete_environment_on_teardown = true;
-  if (delete_environment_on_teardown) {
+  if (GTEST_FLAG_GET(delete_environment_on_teardown)) {
     ForEach(environments_, internal::Delete<Environment>);
     environments_.clear();
   }
@@ -6729,6 +6734,9 @@ static const char kColorEncodedHelpMessage[] =
     "      Sets up and tears down the global test environment on each repeat\n"
     "      of the test.\n"
     "  @G--" GTEST_FLAG_PREFIX_
+    "delete_environment_on_teardown=0@D\n"
+    "      Retain global test environments for subsequent RUN_ALL_TESTS() calls.\n"
+    "  @G--" GTEST_FLAG_PREFIX_
     "fail_fast@D\n"
     "      Stop running tests after the first failure.\n"
     "  @G--" GTEST_FLAG_PREFIX_
@@ -6833,6 +6841,7 @@ static bool ParseGoogleTestFlag(const char* const arg) {
   GTEST_INTERNAL_PARSE_FLAG(shard_index);
   GTEST_INTERNAL_PARSE_FLAG(total_shards);
   GTEST_INTERNAL_PARSE_FLAG(recreate_environments_when_repeating);
+  GTEST_INTERNAL_PARSE_FLAG(delete_environment_on_teardown);
   GTEST_INTERNAL_PARSE_FLAG(shuffle);
   GTEST_INTERNAL_PARSE_FLAG(stack_trace_depth);
   GTEST_INTERNAL_PARSE_FLAG(stream_result_to);
