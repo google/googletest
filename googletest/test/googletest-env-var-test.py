@@ -96,6 +96,7 @@ class GTestEnvVarTest(gtest_test_utils.TestCase):
     TestFlag('throw_on_failure', '1', '0')
     TestFlag('death_test_style', 'threadsafe', 'fast')
     TestFlag('catch_exceptions', '0', '1')
+    TestFlag('delete_environment_on_teardown', '0', '1')
 
     if IS_LINUX:
       TestFlag('death_test_use_fork', '1', '0')

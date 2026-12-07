@@ -110,6 +110,11 @@ void PrintFlag(const char* flag) {
     return;
   }
 
+  if (strcmp(flag, "delete_environment_on_teardown") == 0) {
+    cout << GTEST_FLAG_GET(delete_environment_on_teardown);
+    return;
+  }
+
   cout << "Invalid flag name " << flag
        << ".  Valid names are break_on_failure, color, filter, etc.\n";
   exit(1);
