@@ -3556,7 +3556,7 @@ TEST(ContainsSubsequenceTest, DescribesItselfCorrectly) {
 
   m = Not(ContainsSubsequence(1, 3, 4));
   EXPECT_EQ(
-      "does not contain in order a subsequence of elements that matches is "
+      "does not contain in order a subsequence of elements that matches: is "
       "equal to 1, then is equal to 3, then is equal to 4",
       Describe(m));
 }
