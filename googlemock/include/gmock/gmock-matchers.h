@@ -4123,6 +4123,11 @@ class [[nodiscard]] ContainsSubsequenceMatcher {
   template <typename Container>
   // NOLINTNEXTLINE(google-explicit-constructor)
   operator Matcher<Container>() const {
+    static_assert(
+        !IsHashTable<GTEST_REMOVE_REFERENCE_AND_CONST_(Container)>::value ||
+            ::std::tuple_size_v<MatcherTuple> < 2,
+        "use IsSupersetOf with hash tables");
+
     typedef GTEST_REMOVE_REFERENCE_AND_CONST_(Container) RawContainer;
     typedef typename internal::StlContainerView<RawContainer>::type View;
     typedef typename internal::RangeTraits<View>::value_type Element;

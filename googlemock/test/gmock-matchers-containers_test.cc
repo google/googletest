@@ -42,6 +42,7 @@
 #include <ostream>
 #include <string>
 #include <tuple>
+#include <unordered_set>
 #include <vector>
 
 #include "gmock/gmock.h"
@@ -3540,6 +3541,11 @@ TEST(ContainsSubsequenceTest, WorksForEmptySmallSizedSubsequences) {
   EXPECT_THAT(a, Not(ContainsSubsequence(Gt(6))));
   EXPECT_THAT(a, ContainsSubsequence(Lt(2), Gt(3)));
   EXPECT_THAT(a, Not(ContainsSubsequence(Lt(2), Lt(2))));
+
+  const std::unordered_set<int> hash_set = {1, 2};
+  EXPECT_THAT(hash_set, ContainsSubsequence());
+  EXPECT_THAT(hash_set, ContainsSubsequence(2));
+  EXPECT_THAT(hash_set, Not(ContainsSubsequence(3)));
 }
 
 TEST(ContainsSubsequenceTest, DescribesItselfCorrectly) {
