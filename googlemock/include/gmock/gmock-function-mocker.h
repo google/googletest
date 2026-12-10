@@ -38,6 +38,7 @@
 #define GOOGLEMOCK_INCLUDE_GMOCK_GMOCK_FUNCTION_MOCKER_H_
 
 #include <cstddef>
+#include <tuple>        // IWYU pragma: keep
 #include <type_traits>  // IWYU pragma: keep
 #include <utility>      // IWYU pragma: keep
 
@@ -166,8 +167,8 @@ using internal::FunctionMocker;
       "Signature must be a function type, maybe return type contains " \
       "unprotected comma.");                                           \
   static_assert(                                                       \
-      ::testing::tuple_size<typename ::testing::internal::Function<    \
-              __VA_ARGS__>::ArgumentTuple>::value == _N,               \
+      ::std::tuple_size_v<typename ::testing::internal::Function<      \
+              __VA_ARGS__>::ArgumentTuple> == _N,                      \
       "This method does not take " GMOCK_PP_STRINGIZE(                 \
           _N) " arguments. Parenthesize all types with unprotected commas.")
 

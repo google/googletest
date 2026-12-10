@@ -730,11 +730,11 @@ bool TupleMatches(const MatcherTuple& matcher_tuple,
                   const ValueTuple& value_tuple) {
   // Makes sure that matcher_tuple and value_tuple have the same
   // number of fields.
-  static_assert(std::tuple_size<MatcherTuple>::value ==
-                    std::tuple_size<ValueTuple>::value,
-                "matcher and value have different numbers of fields");
-  return TuplePrefix<std::tuple_size<ValueTuple>::value>::Matches(matcher_tuple,
-                                                                  value_tuple);
+  static_assert(
+      std::tuple_size_v<MatcherTuple> == std::tuple_size_v<ValueTuple>,
+      "matcher and value have different numbers of fields");
+  return TuplePrefix<std::tuple_size_v<ValueTuple>>::Matches(matcher_tuple,
+                                                             value_tuple);
 }
 
 // Describes failures in matching matchers against values.  If there
@@ -742,7 +742,7 @@ bool TupleMatches(const MatcherTuple& matcher_tuple,
 template <typename MatcherTuple, typename ValueTuple>
 void ExplainMatchFailureTupleTo(const MatcherTuple& matchers,
                                 const ValueTuple& values, ::std::ostream* os) {
-  TuplePrefix<std::tuple_size<MatcherTuple>::value>::ExplainMatchFailuresTo(
+  TuplePrefix<std::tuple_size_v<MatcherTuple>>::ExplainMatchFailuresTo(
       matchers, values, os);
 }
 
@@ -752,21 +752,18 @@ void ExplainMatchFailureTupleTo(const MatcherTuple& matchers,
 // TransformTupleValues uses to implement a tuple traversal.
 template <typename Tuple, typename Func, typename OutIter>
 class [[nodiscard]] TransformTupleValuesHelper {
- private:
-  typedef ::std::tuple_size<Tuple> TupleSize;
-
  public:
   // For each member of tuple 't', taken in order, evaluates '*out++ = f(t)'.
   // Returns the final value of 'out' in case the caller needs it.
   static OutIter Run(Func f, const Tuple& t, OutIter out) {
-    return IterateOverTuple<Tuple, TupleSize::value>()(f, t, out);
+    return IterateOverTuple<Tuple, ::std::tuple_size_v<Tuple>>()(f, t, out);
   }
 
  private:
   template <typename Tup, size_t kRemainingSize>
   struct IterateOverTuple {
     OutIter operator()(Func f, const Tup& t, OutIter out) const {
-      *out++ = f(::std::get<TupleSize::value - kRemainingSize>(t));
+      *out++ = f(::std::get<::std::tuple_size_v<Tuple> - kRemainingSize>(t));
       return IterateOverTuple<Tup, kRemainingSize - 1>()(f, t, out);
     }
   };
@@ -3385,7 +3382,7 @@ class [[nodiscard]] PairMatcher {
 template <typename T, size_t... I>
 auto UnpackStructImpl(const T& t, std::index_sequence<I...>, int)
     -> decltype(std::tie(get<I>(t)...)) {
-  static_assert(std::tuple_size<T>::value == sizeof...(I),
+  static_assert(std::tuple_size_v<T> == sizeof...(I),
                 "Number of arguments doesn't match the number of fields.");
   return std::tie(get<I>(t)...);
 }
@@ -4133,7 +4130,7 @@ class [[nodiscard]] ContainsSubsequenceMatcher {
     typedef typename internal::RangeTraits<View>::value_type Element;
     typedef ::std::vector<Matcher<const Element&>> MatcherVec;
     MatcherVec matchers;
-    matchers.reserve(::std::tuple_size<MatcherTuple>::value);
+    matchers.reserve(::std::tuple_size_v<MatcherTuple>);
     TransformTupleValues(CastAndAppendTransform<const Element&>(), matchers_,
                          ::std::back_inserter(matchers));
     return Matcher<Container>(
@@ -4159,7 +4156,7 @@ class [[nodiscard]] UnorderedElementsAreMatcher {
     typedef typename internal::RangeTraits<View>::value_type Element;
     typedef ::std::vector<Matcher<const Element&>> MatcherVec;
     MatcherVec matchers;
-    matchers.reserve(::std::tuple_size<MatcherTuple>::value);
+    matchers.reserve(::std::tuple_size_v<MatcherTuple>);
     TransformTupleValues(CastAndAppendTransform<const Element&>(), matchers_,
                          ::std::back_inserter(matchers));
     return Matcher<Container>(
@@ -4182,7 +4179,7 @@ class [[nodiscard]] ElementsAreMatcher {
   operator Matcher<Container>() const {
     static_assert(
         !IsHashTable<GTEST_REMOVE_REFERENCE_AND_CONST_(Container)>::value ||
-            ::std::tuple_size<MatcherTuple>::value < 2,
+            ::std::tuple_size_v<MatcherTuple> < 2,
         "use UnorderedElementsAre with hash tables");
 
     typedef GTEST_REMOVE_REFERENCE_AND_CONST_(Container) RawContainer;
@@ -4190,7 +4187,7 @@ class [[nodiscard]] ElementsAreMatcher {
     typedef typename internal::RangeTraits<View>::value_type Element;
     typedef ::std::vector<Matcher<const Element&>> MatcherVec;
     MatcherVec matchers;
-    matchers.reserve(::std::tuple_size<MatcherTuple>::value);
+    matchers.reserve(::std::tuple_size_v<MatcherTuple>);
     TransformTupleValues(CastAndAppendTransform<const Element&>(), matchers_,
                          ::std::back_inserter(matchers));
     return Matcher<Container>(new ElementsAreMatcherImpl<const Container&>(
