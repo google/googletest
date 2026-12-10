@@ -6852,6 +6852,9 @@ static void LoadFlagsFromFile(const std::string& path) {
   std::vector<std::string> lines;
   SplitString(contents, '\n', &lines);
   for (size_t i = 0; i < lines.size(); ++i) {
+    if (!lines[i].empty() && lines[i].back() == '\r') {
+      lines[i].pop_back();
+    }
     if (lines[i].empty()) continue;
     if (!ParseGoogleTestFlag(lines[i].c_str())) g_help_flag = true;
   }
