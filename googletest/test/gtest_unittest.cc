@@ -1614,6 +1614,7 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(also_run_disabled_tests, false);
     GTEST_FLAG_SET(break_on_failure, false);
     GTEST_FLAG_SET(catch_exceptions, false);
+    GTEST_FLAG_SET(death_test_disable_core_dumps, false);
     GTEST_FLAG_SET(death_test_use_fork, false);
     GTEST_FLAG_SET(color, "auto");
     GTEST_FLAG_SET(fail_fast, false);
@@ -1645,6 +1646,7 @@ class GTestFlagSaverTest : public Test {
     EXPECT_FALSE(GTEST_FLAG_GET(break_on_failure));
     EXPECT_FALSE(GTEST_FLAG_GET(catch_exceptions));
     EXPECT_STREQ("auto", GTEST_FLAG_GET(color).c_str());
+    EXPECT_FALSE(GTEST_FLAG_GET(death_test_disable_core_dumps));
     EXPECT_FALSE(GTEST_FLAG_GET(death_test_use_fork));
     EXPECT_FALSE(GTEST_FLAG_GET(fail_fast));
     EXPECT_STREQ("", GTEST_FLAG_GET(filter).c_str());
@@ -1664,6 +1666,7 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(break_on_failure, true);
     GTEST_FLAG_SET(catch_exceptions, true);
     GTEST_FLAG_SET(color, "no");
+    GTEST_FLAG_SET(death_test_disable_core_dumps, true);
     GTEST_FLAG_SET(death_test_use_fork, true);
     GTEST_FLAG_SET(fail_fast, true);
     GTEST_FLAG_SET(filter, "abc");
@@ -5510,6 +5513,7 @@ struct Flags {
       : also_run_disabled_tests(false),
         break_on_failure(false),
         catch_exceptions(false),
+        death_test_disable_core_dumps(false),
         death_test_use_fork(false),
         fail_fast(false),
         filter(""),
@@ -5548,6 +5552,14 @@ struct Flags {
   static Flags CatchExceptions(bool catch_exceptions) {
     Flags flags;
     flags.catch_exceptions = catch_exceptions;
+    return flags;
+  }
+
+  // Creates a Flags struct where the gtest_death_test_disable_core_dumps flag
+  // has the given value.
+  static Flags DeathTestDisableCoreDumps(bool death_test_disable_core_dumps) {
+    Flags flags;
+    flags.death_test_disable_core_dumps = death_test_disable_core_dumps;
     return flags;
   }
 
@@ -5669,6 +5681,7 @@ struct Flags {
   bool also_run_disabled_tests;
   bool break_on_failure;
   bool catch_exceptions;
+  bool death_test_disable_core_dumps;
   bool death_test_use_fork;
   bool fail_fast;
   const char* filter;
@@ -5693,6 +5706,7 @@ class ParseFlagsTest : public Test {
     GTEST_FLAG_SET(also_run_disabled_tests, false);
     GTEST_FLAG_SET(break_on_failure, false);
     GTEST_FLAG_SET(catch_exceptions, false);
+    GTEST_FLAG_SET(death_test_disable_core_dumps, false);
     GTEST_FLAG_SET(death_test_use_fork, false);
     GTEST_FLAG_SET(fail_fast, false);
     GTEST_FLAG_SET(filter, "");
@@ -5726,6 +5740,8 @@ class ParseFlagsTest : public Test {
               GTEST_FLAG_GET(also_run_disabled_tests));
     EXPECT_EQ(expected.break_on_failure, GTEST_FLAG_GET(break_on_failure));
     EXPECT_EQ(expected.catch_exceptions, GTEST_FLAG_GET(catch_exceptions));
+    EXPECT_EQ(expected.death_test_disable_core_dumps,
+              GTEST_FLAG_GET(death_test_disable_core_dumps));
     EXPECT_EQ(expected.death_test_use_fork,
               GTEST_FLAG_GET(death_test_use_fork));
     EXPECT_EQ(expected.fail_fast, GTEST_FLAG_GET(fail_fast));
@@ -5897,6 +5913,17 @@ TEST_F(ParseFlagsTest, CatchExceptions) {
   const char* argv2[] = {"foo.exe", nullptr};
 
   GTEST_TEST_PARSING_FLAGS_(argv, argv2, Flags::CatchExceptions(true), false);
+}
+
+// Tests parsing --gtest_death_test_disable_core_dumps.
+TEST_F(ParseFlagsTest, DeathTestDisableCoreDumps) {
+  const char* argv[] = {"foo.exe", "--gtest_death_test_disable_core_dumps",
+                        nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, Flags::DeathTestDisableCoreDumps(true),
+                            false);
 }
 
 // Tests parsing --gtest_death_test_use_fork.

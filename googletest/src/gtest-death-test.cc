@@ -56,6 +56,7 @@
 
 #ifdef GTEST_OS_LINUX
 #include <signal.h>
+#include <sys/prctl.h>
 #endif  // GTEST_OS_LINUX
 
 #include <stdarg.h>
@@ -64,6 +65,9 @@
 #include <windows.h>
 #else
 #include <sys/mman.h>
+#ifndef GTEST_OS_FUCHSIA
+#include <sys/resource.h>
+#endif  // !GTEST_OS_FUCHSIA
 #include <sys/wait.h>
 #endif  // GTEST_OS_WINDOWS
 
@@ -113,6 +117,12 @@ GTEST_DEFINE_string_(
     "from the beginning, running only the specific death test) or "
     "\"fast\" (child process runs the death test immediately "
     "after forking).");
+
+GTEST_DEFINE_bool_(
+    death_test_disable_core_dumps,
+    testing::internal::BoolFromGTestEnv("death_test_disable_core_dumps", false),
+    "Attempts to disable core dumps in death test child processes so expected "
+    "crashes do not write core files or invoke core handlers.");
 
 GTEST_DEFINE_bool_(
     death_test_use_fork,
@@ -1050,6 +1060,44 @@ std::string FuchsiaDeathTest::GetErrorLogs() { return captured_stderr_; }
 
 #else  // We are neither on Windows, nor on Fuchsia.
 
+#ifdef RLIMIT_CORE
+// Attempts to disable core dumps in the death-test child process so expected
+// crashes do not waste time writing core files or invoking piped core handlers
+// (such as systemd-coredump). Uses only direct syscalls so it is safe to call
+// in a post-fork child process.
+static void DisableCoreDumpsInDeathTestChild() {
+  struct rlimit limit;
+  if (getrlimit(RLIMIT_CORE, &limit) != 0) {
+    return;
+  }
+#ifdef GTEST_OS_LINUX
+  if (limit.rlim_cur == 1) {
+    return;
+  }
+  if (limit.rlim_max != 0) {
+    // On Linux, RLIMIT_CORE=1 is a special value that suppresses core-to-pipe
+    // handlers (which still run when RLIMIT_CORE=0) while also being too small
+    // for a core file, without restricting /proc/<pid>/ or ptrace attachment
+    // like PR_SET_DUMPABLE=0 does.
+    limit.rlim_cur = 1;
+    (void)setrlimit(RLIMIT_CORE, &limit);
+    return;
+  }
+#ifdef PR_SET_DUMPABLE
+  // When the hard limit is 0 (for example, in a restricted container), we
+  // cannot raise the soft limit to 1; fall back to disabling dumpability.
+  (void)prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+#endif  // PR_SET_DUMPABLE
+#else
+  if (limit.rlim_cur == 0) {
+    return;
+  }
+  limit.rlim_cur = 0;
+  (void)setrlimit(RLIMIT_CORE, &limit);
+#endif  // GTEST_OS_LINUX
+}
+#endif  // RLIMIT_CORE
+
 // ForkingDeathTest provides implementations for most of the abstract
 // methods of the DeathTest interface.  Only the AssumeRole method is
 // left undefined.
@@ -1118,12 +1166,21 @@ DeathTest::TestRole NoExecDeathTest::AssumeRole() {
   // thread writes to the log file.
   FlushInfoLog();
 
+#ifdef RLIMIT_CORE
+  const bool disable_core_dumps = GTEST_FLAG_GET(death_test_disable_core_dumps);
+#endif
+
   const pid_t child_pid = fork();
   GTEST_DEATH_TEST_CHECK_(child_pid != -1);
   set_child_pid(child_pid);
   if (child_pid == 0) {
     GTEST_DEATH_TEST_CHECK_SYSCALL_(close(pipe_fd[0]));
     set_write_fd(pipe_fd[1]);
+#ifdef RLIMIT_CORE
+    if (disable_core_dumps) {
+      DisableCoreDumpsInDeathTestChild();
+    }
+#endif
     // Redirects all logging to stderr in the child process to prevent
     // concurrent writes to the log files.  We capture stderr in the parent
     // process and append the child process' output to a log.
@@ -1360,6 +1417,11 @@ DeathTest::TestRole ExecDeathTest::AssumeRole() {
 
   if (flag != nullptr) {
     set_write_fd(flag->write_fd());
+#ifdef RLIMIT_CORE
+    if (GTEST_FLAG_GET(death_test_disable_core_dumps)) {
+      DisableCoreDumpsInDeathTestChild();
+    }
+#endif
     return EXECUTE_TEST;
   }
 
