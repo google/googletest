@@ -748,14 +748,12 @@ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
 //   if (gate)
 //     ASSERT_*(condition) << "Some message";
 //
-// The "switch (0) case 0:" idiom is used to suppress this.
+// A single-pass "for" loop is used to suppress this.
 #ifdef __INTEL_COMPILER
 #define GTEST_AMBIGUOUS_ELSE_BLOCKER_
 #else
 #define GTEST_AMBIGUOUS_ELSE_BLOCKER_ \
-  switch (0)                          \
-  case 0:                             \
-  default:  // NOLINT
+  for (bool gtest_once_ = true; gtest_once_; gtest_once_ = false)
 #endif
 
 // GTEST_HAVE_ATTRIBUTE_
