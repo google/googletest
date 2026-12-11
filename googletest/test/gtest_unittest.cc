@@ -6299,6 +6299,12 @@ TEST_F(ParseFlagsTest, WideStrings) {
 }
 #endif  // GTEST_OS_WINDOWS
 
+TEST(TempPathTest, MatchesTempDir) {
+  EXPECT_EQ(testing::TempPath(), std::filesystem::path(testing::TempDir()));
+  EXPECT_EQ(testing::TempPath() / "child",
+            std::filesystem::path(testing::TempDir()) / "child");
+}
+
 #if GTEST_USE_OWN_FLAGFILE_FLAG_
 class FlagfileTest : public ParseFlagsTest {
  public:
