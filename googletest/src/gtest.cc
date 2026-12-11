@@ -4629,8 +4629,15 @@ std::string JsonUnitTestResultPrinter::EscapeJson(const std::string& str) {
     switch (ch) {
       case '\\':
       case '"':
-      case '/':
         m << '\\' << ch;
+        break;
+      case '/':
+        // JSON does not require escaping slashes. Preserve the escape in
+        // closing-tag sequences for consumers that embed reports in HTML.
+        if (i > 0 && str[i - 1] == '<') {
+          m << '\\';
+        }
+        m << ch;
         break;
       case '\b':
         m << "\\b";
