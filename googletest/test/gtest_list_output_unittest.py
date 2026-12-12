@@ -117,7 +117,7 @@ EXPECTED_JSON = """{
       \]
     },
     {
-      "name": "TypedTest\\\\/0",
+      "name": "TypedTest/0",
       "tests": 2,
       "testsuite": \[
         {
@@ -135,7 +135,7 @@ EXPECTED_JSON = """{
       \]
     },
     {
-      "name": "TypedTest\\\\/1",
+      "name": "TypedTest/1",
       "tests": 2,
       "testsuite": \[
         {
@@ -153,7 +153,7 @@ EXPECTED_JSON = """{
       \]
     },
     {
-      "name": "Single\\\\/TypeParameterizedTestSuite\\\\/0",
+      "name": "Single/TypeParameterizedTestSuite/0",
       "tests": 2,
       "testsuite": \[
         {
@@ -171,7 +171,7 @@ EXPECTED_JSON = """{
       \]
     },
     {
-      "name": "Single\\\\/TypeParameterizedTestSuite\\\\/1",
+      "name": "Single/TypeParameterizedTestSuite/1",
       "tests": 2,
       "testsuite": \[
         {
@@ -189,29 +189,29 @@ EXPECTED_JSON = """{
       \]
     },
     {
-      "name": "ValueParam\\\\/ValueParamTest",
+      "name": "ValueParam/ValueParamTest",
       "tests": 4,
       "testsuite": \[
         {
-          "name": "Test5\\\\/0",
+          "name": "Test5/0",
           "value_param": "33",
           "file": ".*gtest_list_output_unittest_.cc",
           "line": 52
         },
         {
-          "name": "Test5\\\\/1",
+          "name": "Test5/1",
           "value_param": "42",
           "file": ".*gtest_list_output_unittest_.cc",
           "line": 52
         },
         {
-          "name": "Test6\\\\/0",
+          "name": "Test6/0",
           "value_param": "33",
           "file": ".*gtest_list_output_unittest_.cc",
           "line": 53
         },
         {
-          "name": "Test6\\\\/1",
+          "name": "Test6/1",
           "value_param": "42",
           "file": ".*gtest_list_output_unittest_.cc",
           "line": 53

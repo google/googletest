@@ -4629,7 +4629,6 @@ std::string JsonUnitTestResultPrinter::EscapeJson(const std::string& str) {
     switch (ch) {
       case '\\':
       case '"':
-      case '/':
         m << '\\' << ch;
         break;
       case '\b':
