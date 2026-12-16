@@ -49,6 +49,11 @@
 // after forking.
 GTEST_DECLARE_string_(death_test_style);
 
+// This flag controls whether death test child processes allow core dumps before
+// executing the death test statement. When set to false, GoogleTest attempts to
+// disable core dumps in the death test child process.
+GTEST_DECLARE_bool_(death_test_core_dumps);
+
 namespace testing {
 
 #ifdef GTEST_HAS_DEATH_TEST
