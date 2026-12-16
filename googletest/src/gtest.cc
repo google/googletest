@@ -1043,7 +1043,7 @@ static AssertionResult HasOneFailure(const char* /* results_expr */,
                                      const char* /* substr_expr */,
                                      const TestPartResultArray& results,
                                      TestPartResult::Type type,
-                                     const std::string& substr) {
+                                     const std::vector<std::string>& substrings) {
   const std::string expected(type == TestPartResult::kFatalFailure
                                  ? "1 fatal failure"
                                  : "1 non-fatal failure");
@@ -1064,11 +1064,14 @@ static AssertionResult HasOneFailure(const char* /* results_expr */,
                               << r;
   }
 
-  if (strstr(r.message(), substr.c_str()) == nullptr) {
-    return AssertionFailure()
-           << "Expected: " << expected << " containing \"" << substr << "\"\n"
-           << "  Actual:\n"
-           << r;
+  for (const auto& substring : substrings) {
+    if (strstr(r.message(), substring.c_str()) == nullptr) {
+      return AssertionFailure()
+             << "Expected: " << expected << " containing \"" << substring
+             << "\"\n"
+             << "  Actual:\n"
+             << r;
+    }
   }
 
   return AssertionSuccess();
@@ -1080,14 +1083,19 @@ static AssertionResult HasOneFailure(const char* /* results_expr */,
 SingleFailureChecker::SingleFailureChecker(const TestPartResultArray* results,
                                            TestPartResult::Type type,
                                            const std::string& substr)
-    : results_(results), type_(type), substr_(substr) {}
+    : SingleFailureChecker(results, type, std::vector<std::string>{substr}) {}
+
+SingleFailureChecker::SingleFailureChecker(
+    const TestPartResultArray* results, TestPartResult::Type type,
+    const std::vector<std::string>& substrings)
+    : results_(results), type_(type), substrings_(substrings) {}
 
 // The destructor of SingleFailureChecker verifies that the given
 // TestPartResultArray contains exactly one failure that has the given
 // type and contains the given substring.  If that's not the case, a
 // non-fatal failure will be generated.
 SingleFailureChecker::~SingleFailureChecker() {
-  EXPECT_PRED_FORMAT3(HasOneFailure, *results_, type_, substr_);
+    EXPECT_PRED_FORMAT3(HasOneFailure, *results_, type_, substrings_);
 }
 
 DefaultGlobalTestPartResultReporter::DefaultGlobalTestPartResultReporter(

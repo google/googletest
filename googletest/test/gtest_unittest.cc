@@ -1358,6 +1358,67 @@ TEST_F(ExpectNonfatalFailureTest, AcceptsMacroThatExpandsToUnprotectedComma) {
       "");
 }
 
+TEST(FailureSubstringsTest, ChecksMultipleSubstrings) {
+  EXPECT_NONFATAL_FAILURE(
+      ADD_FAILURE() << "expected 10, received 20",
+      "expected 10", "received 20");
+
+  EXPECT_FATAL_FAILURE(
+      FAIL() << "expected 10, received 20",
+      "expected 10", "received 20");
+}
+
+TEST(FailureSubstringsTest, ChecksMultipleSubstringsOnAllThreads) {
+  EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(
+      ADD_FAILURE() << "expected 10, received 20",
+      "expected 10", "received 20");
+
+  EXPECT_FATAL_FAILURE_ON_ALL_THREADS(
+      FAIL() << "expected 10, received 20",
+      "expected 10", "received 20");
+}
+
+TEST(FailureSubstringsTest, ReportsMissingSubstring) {
+  EXPECT_NONFATAL_FAILURE(
+      EXPECT_NONFATAL_FAILURE(
+          ADD_FAILURE() << "expected 10, received 20",
+          "expected 10", "missing text"),
+      "containing \"missing text\"");
+}
+
+TEST(FailureSubstringsTest, ExecutesStatementOnce) {
+  int executions = 0;
+
+  EXPECT_NONFATAL_FAILURE(
+      {
+        ++executions;
+        ADD_FAILURE() << "first part, second part";
+      },
+      "first part", "second part");
+
+  EXPECT_EQ(executions, 1);
+}
+
+TEST(FailureSubstringsTest, ReportsMissingSubstringInOtherVariants) {
+  EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(
+      EXPECT_FATAL_FAILURE(
+          FAIL() << "first part, second part",
+          "first part", "missing text"),
+      "containing \"missing text\"");
+
+  EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(
+      EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(
+          ADD_FAILURE() << "first part, second part",
+          "first part", "missing text"),
+      "containing \"missing text\"");
+
+  EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(
+      EXPECT_FATAL_FAILURE_ON_ALL_THREADS(
+          FAIL() << "first part, second part",
+          "first part", "missing text"),
+      "containing \"missing text\"");
+}
+
 #ifdef GTEST_IS_THREADSAFE
 
 typedef ScopedFakeTestPartResultReporterWithThreadsTest

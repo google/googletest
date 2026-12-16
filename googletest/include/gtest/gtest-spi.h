@@ -34,6 +34,7 @@
 #define GOOGLETEST_INCLUDE_GTEST_GTEST_SPI_H_
 
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -105,12 +106,17 @@ class GTEST_API_ [[nodiscard]] SingleFailureChecker {
   // The constructor remembers the arguments.
   SingleFailureChecker(const TestPartResultArray* results,
                        TestPartResult::Type type, const std::string& substr);
+
+  SingleFailureChecker(const TestPartResultArray* results,
+                       TestPartResult::Type type,
+                       const std::vector<std::string>& substrings);
+
   ~SingleFailureChecker();
 
  private:
   const TestPartResultArray* const results_;
   const TestPartResult::Type type_;
-  const std::string substr_;
+  const std::vector<std::string> substrings_;
 
   SingleFailureChecker(const SingleFailureChecker&) = delete;
   SingleFailureChecker& operator=(const SingleFailureChecker&) = delete;
@@ -146,7 +152,7 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
 // helper macro, due to some peculiarity in how the preprocessor
 // works.  The AcceptsMacroThatExpandsToUnprotectedComma test in
 // gtest_unittest.cc will fail to compile if we do that.
-#define EXPECT_FATAL_FAILURE(statement, substr)                               \
+#define EXPECT_FATAL_FAILURE(statement, ...)                                  \
   do {                                                                        \
     class GTestExpectFatalFailureHelper {                                     \
      public:                                                                  \
@@ -154,7 +160,8 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
     };                                                                        \
     ::testing::TestPartResultArray gtest_failures;                            \
     ::testing::internal::SingleFailureChecker gtest_checker(                  \
-        &gtest_failures, ::testing::TestPartResult::kFatalFailure, (substr)); \
+        &gtest_failures, ::testing::TestPartResult::kFatalFailure,            \
+        std::vector<std::string>{__VA_ARGS__});                               \
     {                                                                         \
       ::testing::ScopedFakeTestPartResultReporter gtest_reporter(             \
           ::testing::ScopedFakeTestPartResultReporter::                       \
@@ -164,7 +171,7 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
     }                                                                         \
   } while (::testing::internal::AlwaysFalse())
 
-#define EXPECT_FATAL_FAILURE_ON_ALL_THREADS(statement, substr)                \
+#define EXPECT_FATAL_FAILURE_ON_ALL_THREADS(statement, ...)                   \
   do {                                                                        \
     class GTestExpectFatalFailureHelper {                                     \
      public:                                                                  \
@@ -172,7 +179,8 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
     };                                                                        \
     ::testing::TestPartResultArray gtest_failures;                            \
     ::testing::internal::SingleFailureChecker gtest_checker(                  \
-        &gtest_failures, ::testing::TestPartResult::kFatalFailure, (substr)); \
+        &gtest_failures, ::testing::TestPartResult::kFatalFailure,            \
+      std::vector<std::string>{__VA_ARGS__});                                 \
     {                                                                         \
       ::testing::ScopedFakeTestPartResultReporter gtest_reporter(             \
           ::testing::ScopedFakeTestPartResultReporter::INTERCEPT_ALL_THREADS, \
@@ -214,12 +222,12 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
 // instead of
 //   GTEST_SUPPRESS_UNREACHABLE_CODE_WARNING_BELOW_(statement)
 // to avoid an MSVC warning on unreachable code.
-#define EXPECT_NONFATAL_FAILURE(statement, substr)                    \
+#define EXPECT_NONFATAL_FAILURE(statement, ...)                       \
   do {                                                                \
     ::testing::TestPartResultArray gtest_failures;                    \
     ::testing::internal::SingleFailureChecker gtest_checker(          \
         &gtest_failures, ::testing::TestPartResult::kNonFatalFailure, \
-        (substr));                                                    \
+        std::vector<std::string>{__VA_ARGS__});                       \
     {                                                                 \
       ::testing::ScopedFakeTestPartResultReporter gtest_reporter(     \
           ::testing::ScopedFakeTestPartResultReporter::               \
@@ -231,12 +239,12 @@ GTEST_DISABLE_MSC_WARNINGS_POP_()  //  4251
     }                                                                 \
   } while (::testing::internal::AlwaysFalse())
 
-#define EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(statement, substr)             \
+#define EXPECT_NONFATAL_FAILURE_ON_ALL_THREADS(statement, ...)                \
   do {                                                                        \
     ::testing::TestPartResultArray gtest_failures;                            \
     ::testing::internal::SingleFailureChecker gtest_checker(                  \
         &gtest_failures, ::testing::TestPartResult::kNonFatalFailure,         \
-        (substr));                                                            \
+        std::vector<std::string>{__VA_ARGS__});                               \
     {                                                                         \
       ::testing::ScopedFakeTestPartResultReporter gtest_reporter(             \
           ::testing::ScopedFakeTestPartResultReporter::INTERCEPT_ALL_THREADS, \
