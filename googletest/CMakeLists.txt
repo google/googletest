@@ -280,6 +280,18 @@ if (gtest_build_tests)
   cxx_executable(googletest-env-var-test_ test gtest)
   py_test(googletest-env-var-test)
 
+  cxx_executable(googletest-fail-if-no-test-linked-test-with-disabled-test_
+    test gtest_main)
+  cxx_executable(googletest-fail-if-no-test-linked-test-with-enabled-test_
+    test gtest_main)
+  # CMake needs a source file even when the binary only links gtest_main.
+  set(no_test_binary googletest-fail-if-no-test-linked-test-without-test_)
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${no_test_binary}.cc"
+    CONTENT "// Intentionally empty.\n")
+  cxx_executable(${no_test_binary} "${CMAKE_CURRENT_BINARY_DIR}" gtest_main)
+  py_test(googletest-fail-if-no-test-linked-test)
+  py_test(googletest-fail-if-no-test-selected-test)
+
   cxx_executable(googletest-filter-unittest_ test gtest)
   py_test(googletest-filter-unittest)
 
