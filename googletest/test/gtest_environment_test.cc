@@ -172,6 +172,46 @@ void TestNoTestsSkipsSetUp() {
         "as the global set-up was not run.");
 }
 
+class CountingEnvironment : public testing::Environment {
+ public:
+  CountingEnvironment(int* setup_count, int* destruction_count)
+      : setup_count_(setup_count), destruction_count_(destruction_count) {}
+
+  void SetUp() override { ++*setup_count_; }
+
+  ~CountingEnvironment() override { ++*destruction_count_; }
+
+ private:
+  int* setup_count_;
+  int* destruction_count_;
+};
+
+void TestEnvironmentRetention() {
+  testing::internal::GTestFlagSaver flag_saver;
+  int setup_count = 0;
+  int destruction_count = 0;
+
+  GTEST_FLAG_SET(filter, "*");
+  GTEST_FLAG_SET(delete_environment_on_teardown, false);
+  testing::internal::GetUnitTestImpl()->ClearAdHocTestResult();
+  testing::AddGlobalTestEnvironment(
+      new CountingEnvironment(&setup_count, &destruction_count));
+
+  Check(RUN_ALL_TESTS() == 0, "The first run should pass.");
+  Check(setup_count == 1, "The environment should be set up once.");
+  Check(destruction_count == 0, "The environment should be retained.");
+
+  Check(RUN_ALL_TESTS() == 0, "The second run should pass.");
+  Check(setup_count == 2, "The environment should be set up again.");
+  Check(destruction_count == 0, "The environment should still be retained.");
+
+  GTEST_FLAG_SET(delete_environment_on_teardown, true);
+  Check(RUN_ALL_TESTS() == 0, "The cleanup run should pass.");
+  Check(setup_count == 3, "The environment should run before cleanup.");
+  Check(destruction_count == 1,
+        "Enabling cleanup should destroy the environment exactly once.");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -181,6 +221,7 @@ int main(int argc, char** argv) {
   TestTestsRun();
   TestNoTestsRunSetUpFailure();
   TestNoTestsSkipsSetUp();
+  TestEnvironmentRetention();
 
   printf("PASS\n");
   return 0;
