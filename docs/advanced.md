@@ -1092,6 +1092,18 @@ TEST_P(FooTest, HasBlahBlah) {
 }
 ```
 
+{: .callout .note}
+NOTE: GoogleTest prints value-parameterized test parameters in failure messages
+and when generating test names with
+[`PrintToStringParamName`](reference/testing.md#PrintToStringParamName) (see
+[Specifying Names for Value-Parameterized Test Parameters](#specifying-names-for-value-parameterized-test-parameters)).
+For readable output, make the parameter type printable by defining
+`operator<<`, `PrintTo`, or `AbslStringify` as described in
+[Teaching GoogleTest How to Print Your Values](#teaching-googletest-how-to-print-your-values).
+Otherwise, GoogleTest falls back to dumping the object's raw bytes, which can
+trigger warnings from memory checkers if the object contains uninitialized
+padding bytes.
+
 Finally, you can use the `INSTANTIATE_TEST_SUITE_P` macro to instantiate the
 test suite with any set of parameters you want. GoogleTest defines a number of
 functions for generating test parameters—see details at
