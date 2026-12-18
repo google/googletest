@@ -3683,6 +3683,60 @@ TEST(AssertionTest, EqFailureWithDiff) {
       msg1.c_str());
 }
 
+std::string MakeEscapedLines(size_t count, const std::string& line) {
+  std::string result;
+  result.reserve(count * (line.size() + 2));
+  for (size_t i = 0; i < count; ++i) {
+    if (i > 0) result += "\\n";
+    result += line;
+  }
+  return result;
+}
+
+TEST(AssertionTest, EqFailureDiffAtLimit) {
+  // (999 + 1) * (999 + 1) == 1,000,000 cells, at the diff cell limit.
+  const std::string left = MakeEscapedLines(999, "a");
+  const std::string right = MakeEscapedLines(998, "a") + "\\nb";
+  const std::string msg(
+      EqFailure("left", "right", left, right, false).failure_message());
+  EXPECT_NE(msg.find("\nWith diff:\n@@ -997,3 +997,3 @@\n a\n a\n-a\n+b\n"),
+            std::string::npos);
+  EXPECT_EQ(msg.find("Diff omitted"), std::string::npos);
+}
+
+TEST(AssertionTest, EqFailureOmitsDiffWhenTooLarge) {
+  // (1000 + 1) * (999 + 1) == 1,001,000 cells, exceeding the 1,000,000 limit.
+  const std::string left_boundary = MakeEscapedLines(1000, "a");
+  const std::string right_boundary = MakeEscapedLines(999, "a");
+  const std::string msg_boundary(
+      EqFailure("left", "right", left_boundary, right_boundary, false)
+          .failure_message());
+  EXPECT_EQ(msg_boundary.find("\nWith diff:\n"), std::string::npos);
+  EXPECT_NE(msg_boundary.find("\nDiff omitted because the inputs are too large "
+                              "(1000 vs 999 lines)."),
+            std::string::npos);
+
+  const std::string left_skewed = MakeEscapedLines(100000, "a");
+  const std::string right_skewed = MakeEscapedLines(10, "b");
+  const std::string msg_skewed(
+      EqFailure("left", "right", left_skewed, right_skewed, false)
+          .failure_message());
+  EXPECT_EQ(msg_skewed.find("\nWith diff:\n"), std::string::npos);
+  EXPECT_NE(msg_skewed.find("\nDiff omitted because the inputs are too large "
+                            "(100000 vs 10 lines)."),
+            std::string::npos);
+
+  const std::string left_large = MakeEscapedLines(20000, "a");
+  const std::string right_large = MakeEscapedLines(20000, "b");
+  const std::string msg_large(
+      EqFailure("left", "right", left_large, right_large, false)
+          .failure_message());
+  EXPECT_EQ(msg_large.find("\nWith diff:\n"), std::string::npos);
+  EXPECT_NE(msg_large.find("\nDiff omitted because the inputs are too large "
+                           "(20000 vs 20000 lines)."),
+            std::string::npos);
+}
+
 // Tests AppendUserMessage(), used for implementing the *EQ* macros.
 TEST(AssertionTest, AppendUserMessage) {
   const std::string foo("foo");
