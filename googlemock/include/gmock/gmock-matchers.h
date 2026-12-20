@@ -3973,10 +3973,28 @@ class [[nodiscard]] UnorderedElementsAreMatcherImpl
       if (listener->IsInterested()) {
         element_printouts->push_back(PrintToString(*elem_first));
       }
+      // A single-pass range may no longer have this element when we
+      // verify the matrix. Keep explanations only until a matcher accepts it.
+      bool explain = listener->IsInterested() &&
+                     (match_flags() & UnorderedMatcherRequire::Subset);
+      std::string reasons;
       for (size_t irhs = 0; irhs != matchers_.size(); ++irhs) {
-        did_match.push_back(
-            matchers_[irhs].MatchAndExplain(*elem_first, &dummy));
+        if (!explain) {
+          did_match.push_back(
+              matchers_[irhs].MatchAndExplain(*elem_first, &dummy));
+          continue;
+        }
+        StringMatchResultListener inner;
+        const bool matched =
+            matchers_[irhs].MatchAndExplain(*elem_first, &inner);
+        did_match.push_back(matched);
+        if (matched) {
+          explain = false;
+        } else if (const std::string reason = inner.str(); !reason.empty()) {
+          reasons += "\n  matcher #" + PrintToString(irhs) + ": " + reason;
+        }
       }
+      if (explain) element_printouts->back() += reasons;
     }
 
     MatchMatrix matrix(num_elements, matchers_.size());
