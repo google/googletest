@@ -1,4 +1,4 @@
- Note: CMake support is community-based. The maintainers do not use CMake
+# Note: CMake support is community-based. The maintainers do not use CMake
 # internally.
 
 cmake_minimum_required(VERSION 3.16)
@@ -27,14 +27,16 @@ if(GTEST_HAS_ABSL)
   if(NOT TARGET absl::base)
     find_package(absl REQUIRED)
   endif()
+
   if(NOT TARGET re2::re2)
     find_package(re2 REQUIRED)
   endif()
 
-  # Stop early with a clear message if a target is still missing.
+  # Validate that all required dependency targets are available.
   foreach(dep IN ITEMS absl::base re2::re2)
     if(NOT TARGET ${dep})
-      message(FATAL_ERROR "GTEST_HAS_ABSL is ON, but target ${dep} is missing.")
+      message(FATAL_ERROR
+        "GTEST_HAS_ABSL is ON, but target ${dep} is missing.")
     endif()
   endforeach()
 endif()
