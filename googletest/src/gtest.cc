@@ -1617,6 +1617,22 @@ std::string CreateUnifiedDiff(const std::vector<std::string>& left,
 
 namespace {
 
+// Maximum number of DP table cells (rows * cols, where rows = left.size() + 1
+// and cols = right.size() + 1) allowed when computing an edit-distance diff in
+// EqFailure(). CalculateOptimalEdits() allocates two (rows x cols) tables
+// (double + EditType, 12 bytes per cell on typical platforms), so 1,000,000
+// cells bounds DP table cell storage to ~12 MB.
+constexpr size_t kMaxDiffCells = 1000000;
+
+bool CanComputeDiff(size_t lhs_line_count, size_t rhs_line_count) {
+  if (lhs_line_count >= kMaxDiffCells || rhs_line_count >= kMaxDiffCells) {
+    return false;
+  }
+  const size_t rows = lhs_line_count + 1;
+  const size_t cols = rhs_line_count + 1;
+  return rows <= kMaxDiffCells / cols;
+}
+
 // The string representation of the values received in EqFailure() are already
 // escaped. Split them on escaped '\n' boundaries. Leave all other escaped
 // characters the same.
@@ -1683,8 +1699,13 @@ AssertionResult EqFailure(const char* lhs_expression,
     const std::vector<std::string> lhs_lines = SplitEscapedString(lhs_value);
     const std::vector<std::string> rhs_lines = SplitEscapedString(rhs_value);
     if (lhs_lines.size() > 1 || rhs_lines.size() > 1) {
-      msg << "\nWith diff:\n"
-          << edit_distance::CreateUnifiedDiff(lhs_lines, rhs_lines);
+      if (CanComputeDiff(lhs_lines.size(), rhs_lines.size())) {
+        msg << "\nWith diff:\n"
+            << edit_distance::CreateUnifiedDiff(lhs_lines, rhs_lines);
+      } else {
+        msg << "\nDiff omitted because the inputs are too large ("
+            << lhs_lines.size() << " vs " << rhs_lines.size() << " lines).";
+      }
     }
   }
 
