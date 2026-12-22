@@ -33,11 +33,13 @@
 
 #include "gmock/gmock-spec-builders.h"
 
+#include <functional>
 #include <memory>
 #include <ostream>  // NOLINT
 #include <sstream>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include "gmock/gmock.h"
 #include "gmock/internal/gmock-port.h"
@@ -2577,6 +2579,37 @@ TEST(ParameterlessExpectationsTest,
   EXPECT_THAT(const_mock.Overloaded(1), 0);
   EXPECT_THAT(const_mock.Overloaded(5), 11);
   EXPECT_THAT(const_mock.Overloaded(7), 13);
+}
+
+// Equality that invokes a mock. Used to be a deadlock: matching the
+// expectation below called operator== while g_gmock_mutex was held, and the
+// nested mock call tried to lock that same mutex again.
+class ParameterWithMockedEquality {
+ public:
+  explicit ParameterWithMockedEquality(std::function<int()> value)
+      : value_(std::move(value)) {}
+
+  friend bool operator==(const ParameterWithMockedEquality& lhs,
+                         const ParameterWithMockedEquality& rhs) {
+    return lhs.value_() == rhs.value_();
+  }
+
+ private:
+  std::function<int()> value_;
+};
+
+TEST(UntypedFunctionMockerTest, ReentrantMockCallFailsInsteadOfDeadlocking) {
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        MockFunction<int()> equality_mock;
+        ON_CALL(equality_mock, Call()).WillByDefault(Return(2));
+        MockFunction<void(ParameterWithMockedEquality)> consumer;
+        const ParameterWithMockedEquality expected(
+            equality_mock.AsStdFunction());
+        EXPECT_CALL(consumer, Call(expected)).Times(1);
+        consumer.Call(expected);
+      },
+      "");
 }
 
 }  // namespace
