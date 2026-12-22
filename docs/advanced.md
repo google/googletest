@@ -996,12 +996,12 @@ Note that `SetUp()` and `TearDown()` are only invoked if there is at least one
 test to be performed. Importantly, `TearDown()` is executed even if the test is
 not run due to a fatal failure or `GTEST_SKIP()`.
 
-Calling `SetUp()` and `TearDown()` for each iteration depends on the flag
-`gtest_recreate_environments_when_repeating`. `SetUp()` and `TearDown()` are
-called for each environment object when the object is recreated for each
-iteration. However, if test environments are not recreated for each iteration,
-`SetUp()` is called only on the first iteration, and `TearDown()` is called only
-on the last iteration.
+The `gtest_recreate_environments_when_repeating` flag controls how often
+`SetUp()` and `TearDown()` are called when tests are repeated. If the flag is
+true, they are called once per iteration. Otherwise, `SetUp()` is called only on
+the first iteration and `TearDown()` only on the last iteration. In both cases,
+GoogleTest uses the same registered environment objects; it does not construct
+new ones for each iteration. Reset per-iteration state in `SetUp()` when needed.
 
 It's OK to register multiple environment objects. In this suite, their `SetUp()`
 will be called in the order they are registered, and their `TearDown()` will be
