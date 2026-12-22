@@ -57,6 +57,7 @@ using testing::internal::AlwaysTrue;
 #include <signal.h>
 #include <stdio.h>
 
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -1507,6 +1508,38 @@ TEST(MatcherDeathTest, MonomorphicMatcherDoesNotMatch) {
           DieWithMessage("Behind O, I am slain!"),
           Matcher<const std::string&>(ContainsRegex("Ow, I am slain"))),
       "Expected: contains regular expression \"Ow, I am slain\"");
+}
+
+TEST(MatcherDeathTest, ReportsStderrMatcherExplanation) {
+  class ExplainingMatcher
+      : public testing::MatcherInterface<const std::string&> {
+   public:
+    explicit ExplainingMatcher(int* calls) : calls_(calls) {}
+
+    bool MatchAndExplain(
+        const std::string& stderr_text,
+        testing::MatchResultListener* listener) const override {
+      ++*calls_;
+      if (stderr_text.find("observed stderr fixture") != std::string::npos) {
+        *listener << "found only the stderr fixture";
+      }
+      return false;
+    }
+
+    void DescribeTo(std::ostream* os) const override {
+      *os << "contains the expected stderr marker";
+    }
+
+   private:
+    int* const calls_;
+  };
+
+  int calls = 0;
+  const auto matcher = testing::MakeMatcher(new ExplainingMatcher(&calls));
+  EXPECT_NONFATAL_FAILURE(
+      EXPECT_DEATH(DieWithMessage("observed stderr fixture\n"), matcher),
+      "Explanation: found only the stderr fixture");
+  EXPECT_EQ(calls, 1);
 }
 
 TEST(MatcherDeathTest, PolymorphicMatcherMatches) {
