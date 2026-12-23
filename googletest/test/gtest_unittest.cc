@@ -383,6 +383,7 @@ TEST(GetTypeIdTest, ReturnsDifferentValuesForDifferentTypes) {
 // is called from inside Google Test or outside of it.
 TEST(GetTestTypeIdTest, ReturnsTheSameValueInsideOrOutsideOfGoogleTest) {
   EXPECT_EQ(kTestTypeIdInGoogleTest, GetTestTypeId());
+  EXPECT_EQ(kTestTypeIdInGoogleTest, GetTypeId<Test>());
 }
 
 // Tests CanonicalizeForStdLibVersioning.
@@ -7783,6 +7784,30 @@ TEST(RegisterTest, WasRegistered) {
       EXPECT_STREQ(tests->GetTestInfo(j)->value_param(), "VALUE");
       EXPECT_STREQ(tests->GetTestInfo(j)->type_param(), "TYPE");
       return;
+    }
+  }
+
+  FAIL() << "Didn't find the test!";
+}
+
+class DynamicStandaloneTest : public testing::Test {
+  void TestBody() override { EXPECT_TRUE(true); }
+};
+
+auto* dynamic_standalone_test = testing::RegisterTest(
+    "RegisterTest", "DynamicStandaloneTest", nullptr, nullptr, __FILE__,
+    __LINE__, []() -> testing::Test* { return new DynamicStandaloneTest; });
+
+TEST(RegisterTest, DynamicStandaloneTestWasRegistered) {
+  const auto& unittest = testing::UnitTest::GetInstance();
+  for (int i = 0; i < unittest->total_test_suite_count(); ++i) {
+    auto* tests = unittest->GetTestSuite(i);
+    if (tests->name() != std::string("RegisterTest")) continue;
+    for (int j = 0; j < tests->total_test_count(); ++j) {
+      if (tests->GetTestInfo(j)->name() ==
+          std::string("DynamicStandaloneTest")) {
+        return;
+      }
     }
   }
 
