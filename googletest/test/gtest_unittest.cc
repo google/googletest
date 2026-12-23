@@ -6403,6 +6403,25 @@ TEST_F(FlagfileTest, SeveralFlags) {
 
   GTEST_TEST_PARSING_FLAGS_(argv, argv2, expected_flags, false);
 }
+// Tests that a CRLF flagfile parses like an LF one, including blank lines.
+TEST_F(FlagfileTest, CrlfLineEndings) {
+  internal::FilePath flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=abc\r\n"
+                     "\r\n"
+                     "--" GTEST_FLAG_PREFIX_ "repeat=2\r\n"));
+  std::string flagfile_flag =
+      std::string("--" GTEST_FLAG_PREFIX_ "flagfile=") + flagfile_path.c_str();
+
+  const char* argv[] = {"foo.exe", flagfile_flag.c_str(), nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  Flags expected_flags;
+  expected_flags.filter = "abc";
+  expected_flags.repeat = 2;
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, expected_flags, false);
+}
 #endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
 
 // Tests current_test_info() in UnitTest.
