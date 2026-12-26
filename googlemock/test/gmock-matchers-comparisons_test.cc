@@ -1245,6 +1245,35 @@ TEST(RefTest, ExplainsResult) {
               StartsWith("which is located @"));
 }
 
+TEST(RefTest, DoesNotConvertThroughTemporaries) {
+  int n = 0;
+  const int const_n = 0;
+  Base base;
+  Derived derived;
+  std::reference_wrapper<int> rw(n);
+
+  EXPECT_FALSE((std::is_convertible_v<decltype(Ref(n)), Matcher<const double&>>));
+  EXPECT_FALSE(
+      (std::is_convertible_v<decltype(Ref(n)),
+                             Matcher<const std::reference_wrapper<int>&>>));
+  EXPECT_FALSE((std::is_convertible_v<decltype(Ref(n)),
+                                      Matcher<std::reference_wrapper<int>&>>));
+  EXPECT_FALSE((std::is_convertible_v<decltype(Ref(const_n)), Matcher<int&>>));
+  EXPECT_FALSE(
+      (std::is_convertible_v<decltype(Ref(base)), Matcher<const Derived&>>));
+
+  EXPECT_TRUE((std::is_convertible_v<decltype(Ref(n)), Matcher<int&>>));
+  EXPECT_TRUE((std::is_convertible_v<decltype(Ref(n)), Matcher<const int&>>));
+  EXPECT_TRUE((std::is_convertible_v<decltype(Ref(derived)), Matcher<Base&>>));
+  EXPECT_TRUE(
+      (std::is_convertible_v<decltype(Ref(derived)), Matcher<const Base&>>));
+  EXPECT_TRUE((std::is_convertible_v<decltype(Ref(rw)),
+                                     Matcher<std::reference_wrapper<int>&>>));
+  EXPECT_TRUE(
+      (std::is_convertible_v<decltype(Ref(rw)),
+                             Matcher<const std::reference_wrapper<int>&>>));
+}
+
 // Tests string comparison matchers.
 
 template <typename T = std::string>
