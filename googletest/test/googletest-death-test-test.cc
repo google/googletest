@@ -1215,6 +1215,40 @@ TEST(AutoHandleTest, AutoHandleWorks) {
   testing::internal::AutoHandle auto_handle2;
   EXPECT_EQ(INVALID_HANDLE_VALUE, auto_handle2.Get());
 }
+
+#if GTEST_HAS_DEATH_TEST
+TEST(WindowsDeathTest, PassesInjectableArgvsToChildProcess) {
+  const std::vector<std::string> original_argvs =
+      testing::internal::GetArgvs();
+  ASSERT_FALSE(original_argvs.empty());
+  const std::string kArgWithSpaces = "--custom_arg=hello world";
+  const std::string kArgWithQuotesAndBackslash = R"(--quoted=a "b" c\)";
+  std::vector<std::string> injected_argvs = original_argvs;
+  injected_argvs.push_back(kArgWithSpaces);
+  injected_argvs.push_back(kArgWithQuotesAndBackslash);
+  testing::internal::SetInjectableArgvs(injected_argvs);
+
+  EXPECT_EXIT(
+      {
+        const std::vector<std::string> child_argvs =
+            testing::internal::GetArgvs();
+        bool found_spaces = false;
+        bool found_quotes = false;
+        for (const std::string& arg : child_argvs) {
+          if (arg == kArgWithSpaces) found_spaces = true;
+          if (arg == kArgWithQuotesAndBackslash) found_quotes = true;
+        }
+        if (found_spaces && found_quotes) {
+          _exit(0);
+        }
+        fprintf(stderr, "missing injected args in child process\n");
+        _exit(1);
+      },
+      testing::ExitedWithCode(0), "");
+
+  testing::internal::ClearInjectableArgvs();
+}
+#endif  // GTEST_HAS_DEATH_TEST
 #endif  // GTEST_OS_WINDOWS
 
 #ifdef GTEST_OS_WINDOWS
