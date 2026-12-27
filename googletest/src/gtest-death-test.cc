@@ -1537,7 +1537,8 @@ static int GetStatusFileDescriptor(unsigned int parent_process_id,
   AutoHandle parent_process_handle(::OpenProcess(PROCESS_DUP_HANDLE,
                                                  FALSE,  // Non-inheritable.
                                                  parent_process_id));
-  if (parent_process_handle.Get() == INVALID_HANDLE_VALUE) {
+  if (parent_process_handle.Get() == nullptr ||
+      parent_process_handle.Get() == INVALID_HANDLE_VALUE) {
     DeathTestAbort("Unable to open parent process " +
                    StreamableToString(parent_process_id));
   }

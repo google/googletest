@@ -45,6 +45,7 @@ using testing::internal::AlwaysTrue;
 #include <direct.h>  // For chdir().
 #include <fcntl.h>   // For O_BINARY
 #include <io.h>
+#include <windows.h>
 #else
 #ifndef GTEST_OS_FUCHSIA
 #include <sys/resource.h>
@@ -1633,6 +1634,50 @@ TEST(ConditionalDeathMacrosSyntaxDeathTest, SwitchStatement) {
 
   GTEST_DISABLE_MSC_WARNINGS_POP_()
 }
+
+#if defined(GTEST_HAS_DEATH_TEST) && defined(GTEST_OS_WINDOWS)
+TEST(WindowsDeathTest, ReportsOpenProcessFailure) {
+  SECURITY_ATTRIBUTES sa = {sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+  HANDLE read_pipe = nullptr;
+  HANDLE write_pipe = nullptr;
+  ASSERT_TRUE(::CreatePipe(&read_pipe, &write_pipe, &sa, 0));
+  ASSERT_TRUE(::SetHandleInformation(read_pipe, HANDLE_FLAG_INHERIT, 0));
+
+  STARTUPINFOA si{};
+  si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdInput = ::GetStdHandle(STD_INPUT_HANDLE);
+  si.hStdOutput = ::GetStdHandle(STD_OUTPUT_HANDLE);
+  si.hStdError = write_pipe;
+
+  PROCESS_INFORMATION pi{};
+  std::string cmd = "\"" + testing::internal::GetArgvs()[0] +
+                    "\" --gtest_internal_run_death_test=file|1|0|0|0|0";
+  std::vector<char> cmd_buf(cmd.begin(), cmd.end());
+  cmd_buf.push_back('\0');
+  const BOOL created =
+      ::CreateProcessA(nullptr, cmd_buf.data(), nullptr, nullptr, TRUE, 0,
+                       nullptr, nullptr, &si, &pi);
+  ::CloseHandle(write_pipe);
+  ASSERT_TRUE(created);
+
+  std::string stderr_output;
+  char buf[256];
+  DWORD bytes_read = 0;
+  while (::ReadFile(read_pipe, buf, sizeof(buf), &bytes_read, nullptr) &&
+         bytes_read > 0) {
+    stderr_output.append(buf, bytes_read);
+  }
+  ::WaitForSingleObject(pi.hProcess, INFINITE);
+  ::CloseHandle(pi.hProcess);
+  ::CloseHandle(pi.hThread);
+  ::CloseHandle(read_pipe);
+
+  EXPECT_NE(stderr_output.find("Unable to open parent process 0"),
+            std::string::npos)
+      << "Actual stderr: " << stderr_output;
+}
+#endif  // GTEST_OS_WINDOWS
 
 // Tests that a test case whose name ends with "DeathTest" works fine
 // on Windows.
