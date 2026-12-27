@@ -410,24 +410,27 @@ class [[nodiscard]] TypeIdHelper {
 template <typename T>
 bool TypeIdHelper<T>::dummy_ = false;
 
+// Returns the type ID of ::testing::Test.  Defined out-of-line in gtest.cc so
+// that the address of TypeIdHelper<Test>::dummy_ always resolves inside the
+// GoogleTest library, even across shared-library / DLL boundaries (such as
+// Windows DLLs, macOS frameworks, or Solaris shared libraries).
+GTEST_API_ TypeId GetTestTypeId();
+
 // GetTypeId<T>() returns the ID of type T.  Different values will be
 // returned for different types.  Calling the function twice with the
 // same type argument is guaranteed to return the same ID.
 template <typename T>
 TypeId GetTypeId() {
-  // The compiler is required to allocate a different
-  // TypeIdHelper<T>::dummy_ variable for each T used to instantiate
-  // the template.  Therefore, the address of dummy_ is guaranteed to
-  // be unique.
-  return &(TypeIdHelper<T>::dummy_);
+  if constexpr (std::is_same_v<T, Test>) {
+    return GetTestTypeId();
+  } else {
+    // The compiler is required to allocate a different
+    // TypeIdHelper<T>::dummy_ variable for each T used to instantiate
+    // the template.  Therefore, the address of dummy_ is guaranteed to
+    // be unique.
+    return &(TypeIdHelper<T>::dummy_);
+  }
 }
-
-// Returns the type ID of ::testing::Test.  Always call this instead
-// of GetTypeId< ::testing::Test>() to get the type ID of
-// ::testing::Test, as the latter may give the wrong result due to a
-// suspected linker bug when compiling Google Test as a Mac OS X
-// framework.
-GTEST_API_ TypeId GetTestTypeId();
 
 // Defines the abstract factory interface that creates instances
 // of a Test object.

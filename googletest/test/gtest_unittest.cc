@@ -383,6 +383,7 @@ TEST(GetTypeIdTest, ReturnsDifferentValuesForDifferentTypes) {
 // is called from inside Google Test or outside of it.
 TEST(GetTestTypeIdTest, ReturnsTheSameValueInsideOrOutsideOfGoogleTest) {
   EXPECT_EQ(kTestTypeIdInGoogleTest, GetTestTypeId());
+  EXPECT_EQ(kTestTypeIdInGoogleTest, GetTypeId<Test>());
 }
 
 // Tests CanonicalizeForStdLibVersioning.
@@ -7788,6 +7789,17 @@ TEST(RegisterTest, WasRegistered) {
 
   FAIL() << "Didn't find the test!";
 }
+
+// Verify that a dynamically registered test using `testing::Test` directly
+// can share a suite with `TEST()` (including across shared-library / DLL
+// boundaries, where both must resolve to the same `testing::Test` TypeId).
+class DynamicStandaloneTest : public testing::Test {
+  void TestBody() override { EXPECT_TRUE(true); }
+};
+
+auto* dynamic_standalone_test = testing::RegisterTest(
+    "RegisterTest", "DynamicStandaloneTest", nullptr, nullptr, __FILE__,
+    __LINE__, []() -> testing::Test* { return new DynamicStandaloneTest; });
 
 // Test that the pattern globbing algorithm is linear. If not, this test should
 // time out.
