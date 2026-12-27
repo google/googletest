@@ -1822,6 +1822,25 @@ TEST(ParseInt32FlagTest, ParsesAndReturnsValidValue) {
 
   EXPECT_TRUE(ParseFlag("--" GTEST_FLAG_PREFIX_ "abc=-789", "abc", &value));
   EXPECT_EQ(-789, value);
+
+  EXPECT_TRUE(
+      ParseFlag("--" GTEST_FLAG_PREFIX_ "abc=2147483647", "abc", &value));
+  EXPECT_EQ(2147483647, value);
+
+  EXPECT_TRUE(
+      ParseFlag("--" GTEST_FLAG_PREFIX_ "abc=-2147483648", "abc", &value));
+  EXPECT_EQ(-2147483647 - 1, value);
+}
+
+TEST(ParseInt32FlagTest, ReturnsDefaultWhenValueJustOverflowsInt32) {
+  printf("(expecting 2 warnings)\n");
+
+  int32_t value = 123;
+  EXPECT_FALSE(ParseFlag("--abc=2147483648", "abc", &value));
+  EXPECT_EQ(123, value);
+
+  EXPECT_FALSE(ParseFlag("--abc=-2147483649", "abc", &value));
+  EXPECT_EQ(123, value);
 }
 
 // Tests that Int32FromEnvOrDie() parses the value of the var or
