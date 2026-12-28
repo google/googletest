@@ -418,8 +418,8 @@ TYPED_TEST(RETest, ImplicitConstructorWorks) {
   const RE simple(TypeParam("hello"));
   EXPECT_STREQ("hello", simple.pattern());
 
-  const RE normal(TypeParam(".*(\\w+)"));
-  EXPECT_STREQ(".*(\\w+)", normal.pattern());
+  const RE normal(TypeParam(".*([a-zA-Z]+)"));
+  EXPECT_STREQ(".*([a-zA-Z]+)", normal.pattern());
 }
 
 // Tests that RE's constructors reject invalid regular expressions.
