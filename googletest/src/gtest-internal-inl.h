@@ -1087,8 +1087,9 @@ class StreamingListener : public EmptyTestEventListener {
 
     // Sends a string to the socket.
     void Send(const std::string& message) override {
-      GTEST_CHECK_(sockfd_ != -1)
-          << "Send() can be called only when there is a connection.";
+      // If the connection could not be made, MakeConnection() has already
+      // warned; drop the message rather than aborting the test program.
+      if (sockfd_ == -1) return;
 
       const size_t len = message.length();
       if (write(sockfd_, message.c_str(), len) != static_cast<ssize_t>(len)) {
@@ -1103,8 +1104,8 @@ class StreamingListener : public EmptyTestEventListener {
 
     // Closes the socket.
     void CloseConnection() override {
-      GTEST_CHECK_(sockfd_ != -1)
-          << "CloseConnection() can be called only when there is a connection.";
+      // Nothing to close if the connection was never made.
+      if (sockfd_ == -1) return;
 
       close(sockfd_);
       sockfd_ = -1;
