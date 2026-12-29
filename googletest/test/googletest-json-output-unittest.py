@@ -737,6 +737,21 @@ class GTestJsonOutputUnitTest(gtest_test_utils.TestCase):
 
     self._TestJsonOutput('gtest_no_test_unittest', EXPECTED_NO_TEST, 0)
 
+  def testDigitGrouping(self):
+    """A global locale with digit grouping must not change JSON numbers."""
+    actual = self._GetJsonOutput(
+        GTEST_PROGRAM_NAME,
+        [
+            '--group_digits',
+            '--gtest_filter=SuccessfulTest.*',
+            '--gtest_shuffle',
+            '--gtest_random_seed=12345',
+        ],
+        0,
+    )
+    self.assertEqual(actual['random_seed'], 12345)
+    self.assertRegex(actual['timestamp'], r'^\d{4}-')
+
   def testTimestampValue(self):
     """Checks whether the timestamp attribute in the JSON output is valid.
 
