@@ -96,6 +96,8 @@ HELP_REGEX = re.compile(
     + FLAG_PREFIX
     + r'fail_if_no_test_linked.*'
     + FLAG_PREFIX
+    + r'fail_if_no_test_selected.*'
+    + FLAG_PREFIX
     + r'color=.*'
     + FLAG_PREFIX
     + r'brief.*'
