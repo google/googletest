@@ -6730,6 +6730,9 @@ static const char kColorEncodedHelpMessage[] =
     "  @G--" GTEST_FLAG_PREFIX_
     "fail_if_no_test_linked@D\n"
     "      Fail if no test is linked into the test program.\n"
+    "  @G--" GTEST_FLAG_PREFIX_
+    "fail_if_no_test_selected@D\n"
+    "      Fail if no test is selected to run.\n"
     "\n"
     "Test Output:\n"
     "  @G--" GTEST_FLAG_PREFIX_
