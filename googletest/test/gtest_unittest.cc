@@ -56,6 +56,7 @@ TEST(CommandLineFlagsTest, CanBeAccessedInCodeOnceGTestHIsIncluded) {
   EXPECT_TRUE(dummy || !dummy);  // Suppresses warning that dummy is unused.
 }
 
+#include <errno.h>
 #include <limits.h>  // For INT_MAX.
 #include <stdlib.h>
 #include <string.h>
@@ -1836,10 +1837,32 @@ TEST(ParseInt32FlagTest, ReturnsDefaultWhenValueJustOverflowsInt32) {
   printf("(expecting 2 warnings)\n");
 
   int32_t value = 123;
-  EXPECT_FALSE(ParseFlag("--abc=2147483648", "abc", &value));
+  EXPECT_FALSE(
+      ParseFlag("--" GTEST_FLAG_PREFIX_ "abc=2147483648", "abc", &value));
   EXPECT_EQ(123, value);
 
-  EXPECT_FALSE(ParseFlag("--abc=-2147483649", "abc", &value));
+  EXPECT_FALSE(
+      ParseFlag("--" GTEST_FLAG_PREFIX_ "abc=-2147483649", "abc", &value));
+  EXPECT_EQ(123, value);
+}
+
+// Tests that values that overflow a long are rejected on every platform, and
+// that parsing them leaves errno unchanged.
+TEST(ParseInt32FlagTest, ReturnsDefaultAndKeepsErrnoWhenValueOverflowsLong) {
+  printf("(expecting 2 warnings)\n");
+
+  int32_t value = 123;
+  errno = EDOM;
+  EXPECT_FALSE(ParseFlag(
+      "--" GTEST_FLAG_PREFIX_ "abc=99999999999999999999999999", "abc", &value));
+  EXPECT_EQ(EDOM, errno);
+  EXPECT_EQ(123, value);
+
+  errno = EDOM;
+  EXPECT_FALSE(ParseFlag("--" GTEST_FLAG_PREFIX_
+                         "abc=-99999999999999999999999999",
+                         "abc", &value));
+  EXPECT_EQ(EDOM, errno);
   EXPECT_EQ(123, value);
 }
 
