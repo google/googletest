@@ -57,7 +57,7 @@ else:
   STACK_TRACE_TEMPLATE = '\n'
 
 EXPECTED_NON_EMPTY = {
-    'tests': 28,
+    'tests': 29,
     'failures': 5,
     'disabled': 2,
     'errors': 0,
@@ -316,7 +316,7 @@ EXPECTED_NON_EMPTY = {
         },
         {
             'name': 'PropertyRecordingTest',
-            'tests': 4,
+            'tests': 5,
             'failures': 0,
             'disabled': 0,
             'errors': 0,
@@ -372,6 +372,17 @@ EXPECTED_NON_EMPTY = {
                     'timestamp': '*',
                     'classname': 'PropertyRecordingTest',
                     'key_1': '2',
+                },
+                {
+                    'name': 'QuotedPropertyKey',
+                    'file': 'gtest_xml_output_unittest_.cc',
+                    'line': 221,
+                    'status': 'RUN',
+                    'result': 'COMPLETED',
+                    'time': '*',
+                    'timestamp': '*',
+                    'classname': 'PropertyRecordingTest',
+                    'key"quoted': 'value',
                 },
             ],
         },

@@ -215,3 +215,9 @@ int main(int argc, char** argv) {
 }
 
 // clang-format on
+
+// A property key may contain characters that need escaping in the output.
+// Regression test for https://github.com/google/googletest/issues/5124
+TEST_F(PropertyRecordingTest, QuotedPropertyKey) {
+  RecordProperty("key\"quoted", "value");
+}
