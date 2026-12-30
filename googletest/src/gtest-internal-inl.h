@@ -52,8 +52,9 @@
 #include "gtest/internal/gtest-port.h"
 
 #if GTEST_CAN_STREAM_RESULTS_
-#include <arpa/inet.h>  // NOLINT
-#include <netdb.h>      // NOLINT
+#include <arpa/inet.h>   // NOLINT
+#include <netdb.h>       // NOLINT
+#include <sys/socket.h>  // NOLINT
 #endif
 
 #ifdef GTEST_OS_WINDOWS
@@ -1090,8 +1091,16 @@ class StreamingListener : public EmptyTestEventListener {
       GTEST_CHECK_(sockfd_ != -1)
           << "Send() can be called only when there is a connection.";
 
+      // A server that disconnects must not kill the test program with SIGPIPE.
+      // Platforms without MSG_NOSIGNAL use SO_NOSIGPIPE in MakeConnection().
+#ifdef MSG_NOSIGNAL
+      const int flags = MSG_NOSIGNAL;
+#else
+      const int flags = 0;
+#endif  // MSG_NOSIGNAL
       const size_t len = message.length();
-      if (write(sockfd_, message.c_str(), len) != static_cast<ssize_t>(len)) {
+      if (send(sockfd_, message.c_str(), len, flags) !=
+          static_cast<ssize_t>(len)) {
         GTEST_LOG_(WARNING) << "stream_result_to: failed to stream to "
                             << host_name_ << ":" << port_num_;
       }

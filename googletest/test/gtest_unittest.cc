@@ -77,6 +77,13 @@ TEST(CommandLineFlagsTest, CanBeAccessedInCodeOnceGTestHIsIncluded) {
 #include "gtest/gtest-spi.h"
 #include "src/gtest-internal-inl.h"
 
+#if GTEST_CAN_STREAM_RESULTS_
+#include <netinet/in.h>  // NOLINT
+#include <signal.h>      // NOLINT
+#include <sys/socket.h>  // NOLINT
+#include <unistd.h>      // NOLINT
+#endif
+
 struct ConvertibleGlobalType {
   // The inner enable_if is to ensure invoking is_constructible doesn't fail.
   // The outer enable_if is to ensure the overload resolution doesn't encounter
@@ -182,6 +189,47 @@ TEST_F(StreamingListenerTest, OnTestPartResult) {
       "event=TestPartResult&file=foo.cc&line=42&message=failed%3D%0A%26%25\n",
       *output());
 }
+
+#ifdef GTEST_HAS_DEATH_TEST
+
+// Connects a SocketWriter to a local server, disconnects the server, keeps
+// sending, and then exits successfully.
+void SendAfterServerDisconnects() {
+  // Restores the default action in case the parent process ignores SIGPIPE.
+  signal(SIGPIPE, SIG_DFL);
+
+  const int server = socket(AF_INET, SOCK_STREAM, 0);
+  GTEST_CHECK_(server != -1);
+  sockaddr_in addr = {};
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  socklen_t addr_len = sizeof(addr);
+  sockaddr* const sa = reinterpret_cast<sockaddr*>(&addr);
+  GTEST_CHECK_(bind(server, sa, addr_len) == 0);
+  GTEST_CHECK_(listen(server, 1) == 0);
+  GTEST_CHECK_(getsockname(server, sa, &addr_len) == 0);
+
+  StreamingListener::SocketWriter writer(
+      "127.0.0.1", StreamableToString(ntohs(addr.sin_port)));
+  const int connection = accept(server, nullptr, nullptr);
+  GTEST_CHECK_(connection != -1);
+  close(connection);
+  close(server);
+
+  // The first send after a disconnect can still succeed.
+  for (int i = 0; i < 3; ++i) {
+    writer.SendLn("event=TestProgramStart");
+    usleep(10000);
+  }
+  exit(0);
+}
+
+TEST(StreamingListenerDeathTest, SurvivesServerDisconnect) {
+  EXPECT_EXIT(SendAfterServerDisconnects(), ExitedWithCode(0),
+              "failed to stream");
+}
+
+#endif  // GTEST_HAS_DEATH_TEST
 
 #endif  // GTEST_CAN_STREAM_RESULTS_
 

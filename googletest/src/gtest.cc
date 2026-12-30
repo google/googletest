@@ -5072,6 +5072,11 @@ void StreamingListener::SocketWriter::MakeConnection() {
     sockfd_ = socket(cur_addr->ai_family, cur_addr->ai_socktype,
                      cur_addr->ai_protocol);
     if (sockfd_ != -1) {
+#ifdef SO_NOSIGPIPE
+      // Makes writing to a disconnected server fail instead of raising SIGPIPE.
+      const int on = 1;
+      setsockopt(sockfd_, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+#endif  // SO_NOSIGPIPE
       // Connect the client socket to the server socket.
       if (connect(sockfd_, cur_addr->ai_addr, cur_addr->ai_addrlen) == -1) {
         close(sockfd_);
