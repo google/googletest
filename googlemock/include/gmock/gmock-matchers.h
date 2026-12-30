@@ -869,13 +869,18 @@ class [[nodiscard]] RefMatcher<T&> {
   // non-const reference.
   explicit RefMatcher(T& x) : object_(x) {}  // NOLINT
 
-  template <typename Super>
+  template <typename Super,
+            typename = std::enable_if_t<
+                (std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<Super>> ||
+                 std::is_base_of_v<std::remove_cv_t<Super>,
+                                   std::remove_cv_t<T>>) &&
+                std::is_convertible_v<T*, Super*>>>
   operator Matcher<Super&>() const {
     // By passing object_ (type T&) to Impl(), which expects a Super&,
-    // we make sure that Super is a super type of T.  In particular,
-    // this catches using Ref(const_value) as a matcher for a
-    // non-const reference, as you cannot implicitly convert a const
-    // reference to a non-const reference.
+    // we make sure that Super is a super type of T.  The constraint above
+    // also prevents implicit converting constructors from materializing a
+    // temporary Super (e.g. T& -> const std::reference_wrapper<T>& or
+    // int& -> const double&) and leaving Impl::object_ dangling.
     return MakeMatcher(new Impl<Super>(object_));
   }
 
