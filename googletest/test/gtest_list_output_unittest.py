@@ -222,6 +222,39 @@ EXPECTED_JSON = """{
 }
 """
 
+EXPECTED_XML_FILTERED = """<\?xml version="1.0" encoding="UTF-8"\?>
+<testsuites tests="2" name="AllTests">
+  <testsuite name="FooTest" tests="2">
+    <testcase name="Test1" file=".*gtest_list_output_unittest_.cc" line="43" />
+    <testcase name="Test2" file=".*gtest_list_output_unittest_.cc" line="45" />
+  </testsuite>
+</testsuites>
+"""
+
+EXPECTED_JSON_FILTERED = """{
+  "tests": 2,
+  "name": "AllTests",
+  "testsuites": \[
+    {
+      "name": "FooTest",
+      "tests": 2,
+      "testsuite": \[
+        {
+          "name": "Test1",
+          "file": ".*gtest_list_output_unittest_.cc",
+          "line": 43
+        },
+        {
+          "name": "Test2",
+          "file": ".*gtest_list_output_unittest_.cc",
+          "line": 45
+        }
+      \]
+    }
+  \]
+}
+"""
+
 
 class GTestListTestsOutputUnitTest(gtest_test_utils.TestCase):
   """Unit test for Google Test's list tests with output to file functionality."""
@@ -242,7 +275,15 @@ class GTestListTestsOutputUnitTest(gtest_test_utils.TestCase):
     """
     self._TestOutput('json', EXPECTED_JSON)
 
-  def _GetOutput(self, out_format):
+  def testXmlWithFilter(self):
+    """Verifies that XML list output honours --gtest_filter."""
+    self._TestOutput('xml', EXPECTED_XML_FILTERED, ['--gtest_filter=FooTest.*'])
+
+  def testJSONWithFilter(self):
+    """Verifies that JSON list output honours --gtest_filter."""
+    self._TestOutput('json', EXPECTED_JSON_FILTERED, ['--gtest_filter=FooTest.*'])
+
+  def _GetOutput(self, out_format, extra_args=None):
     file_path = os.path.join(
         gtest_test_utils.GetTempDir(), 'test_out.' + out_format
     )
@@ -254,7 +295,7 @@ class GTestListTestsOutputUnitTest(gtest_test_utils.TestCase):
         gtest_prog_path,
         '%s=%s:%s' % (GTEST_OUTPUT_FLAG, out_format, file_path),
         '--gtest_list_tests',
-    ]
+    ] + list(extra_args or [])
     environ_copy = os.environ.copy()
     p = gtest_test_utils.Subprocess(
         command, env=environ_copy, working_dir=gtest_test_utils.GetTempDir()
@@ -267,8 +308,8 @@ class GTestListTestsOutputUnitTest(gtest_test_utils.TestCase):
       result = f.read()
     return result
 
-  def _TestOutput(self, test_format, expected_output):
-    actual = self._GetOutput(test_format)
+  def _TestOutput(self, test_format, expected_output, extra_args=None):
+    actual = self._GetOutput(test_format, extra_args)
     actual_lines = actual.splitlines()
     expected_lines = expected_output.splitlines()
     line_count = 0
