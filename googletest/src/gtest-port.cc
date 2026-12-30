@@ -29,6 +29,7 @@
 
 #include "gtest/internal/gtest-port.h"
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1155,7 +1156,11 @@ static std::string FlagToEnvVar(const char* flag) {
 bool ParseInt32(const Message& src_text, const char* str, int32_t* value) {
   // Parses the environment variable as a decimal integer.
   char* end = nullptr;
+  const int saved_errno = errno;
+  errno = 0;
   const long long_value = strtol(str, &end, 10);  // NOLINT
+  const int parse_errno = errno;
+  errno = saved_errno;
 
   // Has strtol() consumed all characters in the string?
   if (*end != '\0') {
@@ -1171,9 +1176,8 @@ bool ParseInt32(const Message& src_text, const char* str, int32_t* value) {
 
   // Is the parsed value in the range of an int32_t?
   const auto result = static_cast<int32_t>(long_value);
-  if (long_value == LONG_MAX || long_value == LONG_MIN ||
-      // The parsed value overflows as a long.  (strtol() returns
-      // LONG_MAX or LONG_MIN when the input overflows.)
+  if (parse_errno == ERANGE ||
+      // The parsed value overflows as a long.
       result != long_value
       // The parsed value overflows as an int32_t.
   ) {
