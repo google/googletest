@@ -33,10 +33,10 @@
 // either the GTEST_OUTPUT environment variable or the --gtest_output
 // flag.  This is used for testing such functionality.
 //
-// This program will be invoked from a Python unit test.  Don't run it
-// directly.
+// This program is invoked by Python tests. Don't run it directly.
 // clang-format off
 
+#include <locale>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -203,9 +203,19 @@ typedef testing::Types<int, long> TypeParameterizedTestSuiteTypes;  // NOLINT
 INSTANTIATE_TYPED_TEST_SUITE_P(Single, TypeParameterizedTestSuite,
                                TypeParameterizedTestSuiteTypes);
 
+// Exercise digit grouping without requiring a particular installed locale.
+class GroupedDigits : public std::numpunct<char> {
+ protected:
+  std::string do_grouping() const override { return "\3"; }
+  char do_thousands_sep() const override { return ','; }
+};
+
 int main(int argc, char** argv) {
   InitGoogleTest(&argc, argv);
 
+  if (argc > 1 && strcmp(argv[1], "--group_digits") == 0) {
+    std::locale::global(std::locale(std::locale::classic(), new GroupedDigits));
+  }
   if (argc > 1 && strcmp(argv[1], "--shut_down_xml") == 0) {
     TestEventListeners& listeners = UnitTest::GetInstance()->listeners();
     delete listeners.Release(listeners.default_xml_generator());

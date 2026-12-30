@@ -4673,7 +4673,7 @@ static std::string FormatEpochTimeInMillisAsRFC3339(TimeInMillis ms) {
   if (!PortableLocaltime(static_cast<time_t>(ms / 1000), &time_struct))
     return "";
   // YYYY-MM-DDThh:mm:ss
-  return StreamableToString(time_struct.tm_year + 1900) + "-" +
+  return std::to_string(time_struct.tm_year + 1900) + "-" +
          String::FormatIntWidth2(time_struct.tm_mon + 1) + "-" +
          String::FormatIntWidth2(time_struct.tm_mday) + "T" +
          String::FormatIntWidth2(time_struct.tm_hour) + ":" +
@@ -4714,7 +4714,7 @@ void JsonUnitTestResultPrinter::OutputJsonKey(
       << "Key \"" << name << "\" is not allowed for value \"" << element_name
       << "\".";
 
-  *stream << indent << "\"" << name << "\": " << StreamableToString(value);
+  *stream << indent << "\"" << name << "\": " << std::to_string(value);
   if (comma) *stream << ",\n";
 }
 
