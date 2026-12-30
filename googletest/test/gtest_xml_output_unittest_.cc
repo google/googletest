@@ -210,6 +210,10 @@ int main(int argc, char** argv) {
     TestEventListeners& listeners = UnitTest::GetInstance()->listeners();
     delete listeners.Release(listeners.default_xml_generator());
   }
+  if (argc > 1 && strcmp(argv[1], "--test_json_slashes") == 0) {
+    testing::Test::RecordProperty("path_property", "source/tests/example.cc");
+    testing::Test::RecordProperty("tag_property", "</tag>");
+  }
   testing::Test::RecordProperty("ad_hoc_property", "42");
   return RUN_ALL_TESTS();
 }
