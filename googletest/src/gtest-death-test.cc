@@ -653,6 +653,36 @@ static std::vector<char*> CreateArgvFromArgs(std::vector<std::string>& args) {
 #endif
 
 #ifdef GTEST_OS_WINDOWS
+// Quotes a single command-line argument according to the Windows CRT parsing
+// rules used by CommandLineToArgvW / CreateProcessA.
+static std::string QuoteWindowsCommandLineArgument(const std::string& arg) {
+  if (!arg.empty() && arg.find_first_of(" \t\n\v\"") == std::string::npos) {
+    return arg;
+  }
+  std::string quoted;
+  quoted.push_back('"');
+  for (size_t i = 0; i < arg.size(); ++i) {
+    size_t num_backslashes = 0;
+    while (i < arg.size() && arg[i] == '\\') {
+      ++i;
+      ++num_backslashes;
+    }
+    if (i == arg.size()) {
+      quoted.append(num_backslashes * 2, '\\');
+      break;
+    }
+    if (arg[i] == '"') {
+      quoted.append(num_backslashes * 2 + 1, '\\');
+      quoted.push_back('"');
+    } else {
+      quoted.append(num_backslashes, '\\');
+      quoted.push_back(arg[i]);
+    }
+  }
+  quoted.push_back('"');
+  return quoted;
+}
+
 // WindowsDeathTest implements death tests on Windows. Due to the
 // specifics of starting new processes on Windows, death tests there are
 // always threadsafe, and Google Test considers the
@@ -805,8 +835,24 @@ DeathTest::TestRole WindowsDeathTest::AssumeRole() {
                                                                 executable_path,
                                                                 _MAX_PATH));
 
-  std::string command_line = std::string(::GetCommandLineA()) + " " +
-                             filter_flag + " \"" + internal_flag + "\"";
+  std::vector<std::string> args = GetInjectableArgvs();
+  std::string command_line;
+  if (args.empty()) {
+    command_line = ::GetCommandLineA();
+  } else {
+    for (size_t i = 0; i < args.size(); ++i) {
+      if (i > 0) command_line.push_back(' ');
+      command_line += QuoteWindowsCommandLineArgument(args[i]);
+    }
+  }
+#if defined(GTEST_EXTRA_DEATH_TEST_COMMAND_LINE_ARGS_)
+  for (const std::string& extra_arg :
+       GTEST_EXTRA_DEATH_TEST_COMMAND_LINE_ARGS_()) {
+    command_line.push_back(' ');
+    command_line += QuoteWindowsCommandLineArgument(extra_arg);
+  }
+#endif  // defined(GTEST_EXTRA_DEATH_TEST_COMMAND_LINE_ARGS_)
+  command_line += " " + filter_flag + " \"" + internal_flag + "\"";
 
   DeathTest::set_last_death_test_message("");
 
