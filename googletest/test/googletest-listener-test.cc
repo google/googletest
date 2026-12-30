@@ -280,6 +280,7 @@ int main(int argc, char** argv) {
   GTEST_FLAG_SET(repeat, 2);
   GTEST_FLAG_SET(recreate_environments_when_repeating, true);
   int ret_val = RUN_ALL_TESTS();
+  if (GTEST_FLAG_GET(list_tests)) return ret_val;
 
 #ifndef GTEST_REMOVE_LEGACY_TEST_CASEAPI_
 

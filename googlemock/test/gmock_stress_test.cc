@@ -222,6 +222,7 @@ int main(int argc, char** argv) {
   testing::InitGoogleMock(&argc, argv);
 
   const int exit_code = RUN_ALL_TESTS();  // Expected to fail.
+  if (GTEST_FLAG_GET(list_tests)) return exit_code;
   GTEST_CHECK_(exit_code != 0) << "RUN_ALL_TESTS() did not fail as expected";
 
   printf("\nPASS\n");
