@@ -1445,6 +1445,30 @@ programs compiled in `UNICODE` mode.
 The argument-less `InitGoogleTest()` overload can be used on Arduino/embedded
 platforms where there is no `argc`/`argv`.
 
+### InitGoogleMock {#InitGoogleMock}
+
+`void testing::InitGoogleMock(int* argc, char** argv)` \
+`void testing::InitGoogleMock(int* argc, wchar_t** argv)` \
+`void testing::InitGoogleMock()`
+
+Initializes GoogleMock. This must be called before calling
+[`RUN_ALL_TESTS()`](#RUN_ALL_TESTS) if your test program uses GoogleMock and
+does not link against `gmock_main`. In particular, it parses the command line
+for the flags that GoogleMock recognizes, such as `--gmock_verbose`. Whenever a
+GoogleMock flag is seen, it is removed from `argv`, and `*argc` is decremented.
+
+No value is returned. Instead, the GoogleMock flag variables are updated.
+
+Since GoogleTest is needed for GoogleMock to work, this function also
+initializes GoogleTest and parses its flags, if that hasn't been done. Calling
+[`InitGoogleTest()`](#InitGoogleTest) alone does not parse GoogleMock flags.
+
+The `InitGoogleMock(int* argc, wchar_t** argv)` overload can be used in Windows
+programs compiled in `UNICODE` mode.
+
+The argument-less `InitGoogleMock()` overload can be used on Arduino/embedded
+platforms where there is no `argc`/`argv`.
+
 ### AddGlobalTestEnvironment {#AddGlobalTestEnvironment}
 
 `Environment* testing::AddGlobalTestEnvironment(Environment* env)`
