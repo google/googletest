@@ -1540,6 +1540,20 @@ current thread whose message contains the given `substring`, or use
 
 if you are expecting a non-fatal (e.g. `EXPECT_*`) failure.
 
+You can pass multiple substrings to check several parts of the same failure
+message without requiring an exact match of the entire message:
+
+```c++
+EXPECT_NONFATAL_FAILURE(
+    ADD_FAILURE() << "expected 10, received 20",
+    "expected 10", "received 20");
+```
+
+The statement must produce exactly one failure of the expected type, and its
+message must contain every supplied substring. The statement is executed once.
+Multiple substrings are also supported by `EXPECT_FATAL_FAILURE` and both
+`_ON_ALL_THREADS` variants.
+
 Only failures in the current thread are checked to determine the result of this
 type of expectations. If `statement` creates new threads, failures in these
 threads are also ignored. If you want to catch failures in other threads as
