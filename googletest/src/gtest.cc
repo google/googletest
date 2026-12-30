@@ -2050,9 +2050,8 @@ constexpr uint32_t kMaxCodePoint2 = (static_cast<uint32_t>(1) << (5 + 6)) - 1;
 constexpr uint32_t kMaxCodePoint3 =
     (static_cast<uint32_t>(1) << (4 + 2 * 6)) - 1;
 
-// The maximum code-point a four-byte UTF-8 sequence can represent.
-constexpr uint32_t kMaxCodePoint4 =
-    (static_cast<uint32_t>(1) << (3 + 3 * 6)) - 1;
+// The maximum valid Unicode code-point (U+10FFFF).
+constexpr uint32_t kMaxCodePoint4 = 0x10FFFF;
 
 // Chops off the n lowest bits from a bit pattern.  Returns the n
 // lowest bits.  As a side effect, the original bit pattern will be

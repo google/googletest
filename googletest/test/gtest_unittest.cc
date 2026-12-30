@@ -673,6 +673,15 @@ TEST(CodePointToUtf8Test, CanEncodeInvalidCodePoint) {
 
 #endif  // !GTEST_WIDE_STRING_USES_UTF16_
 
+// Tests that U+10FFFF is encoded as valid 4-byte UTF-8 and code points above
+// U+10FFFF are rejected as invalid Unicode rather than encoded with invalid
+// 4-byte UTF-8 sequences.
+TEST(CodePointToUtf8Test, RejectsCodePointsAboveUnicodeMax) {
+  EXPECT_EQ("\xF4\x8F\xBF\xBF", CodePointToUtf8(0x10FFFF));
+  EXPECT_EQ("(Invalid Unicode 0x110000)", CodePointToUtf8(0x110000));
+  EXPECT_EQ("(Invalid Unicode 0x1FFFFF)", CodePointToUtf8(0x1FFFFF));
+}
+
 // Tests WideStringToUtf8().
 
 // Tests that the NUL character L'\0' is encoded correctly.
