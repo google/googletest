@@ -611,15 +611,20 @@ bool DeathTestImpl::Passed(bool status_ok) {
       break;
     case DIED:
       if (status_ok) {
-        if (matcher_.Matches(error_message)) {
+        std::ostringstream explanation_stream;
+        StreamMatchResultListener listener(&explanation_stream);
+        if (matcher_.MatchAndExplain(error_message, &listener)) {
           success = true;
         } else {
           std::ostringstream stream;
           matcher_.DescribeTo(&stream);
           buffer << "    Result: died but not with expected error.\n"
-                 << "  Expected: " << stream.str() << "\n"
-                 << "Actual msg:\n"
-                 << FormatDeathTestOutput(error_message);
+                 << "  Expected: " << stream.str() << "\n";
+          const std::string explanation = explanation_stream.str();
+          if (!explanation.empty()) {
+            buffer << "  Explanation: " << explanation << "\n";
+          }
+          buffer << "Actual msg:\n" << FormatDeathTestOutput(error_message);
         }
       } else {
         buffer << "    Result: died but not with expected exit code:\n"
