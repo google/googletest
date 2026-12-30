@@ -1010,6 +1010,14 @@ called in the reverse order.
 Note that GoogleTest takes ownership of the registered environment objects.
 Therefore **do not delete them** by yourself.
 
+By default, GoogleTest deletes registered environments after each call to
+`RUN_ALL_TESTS()`. If your program calls `RUN_ALL_TESTS()` multiple times,
+pass `--gtest_delete_environment_on_teardown=0` to retain the environments
+between calls. You can also set the environment variable
+`GTEST_DELETE_ENVIRONMENT_ON_TEARDOWN=0`. This option controls object
+deletion; `SetUp()` and `TearDown()` still run according to the normal
+test execution rules.
+
 You should call `AddGlobalTestEnvironment()` before `RUN_ALL_TESTS()` is called,
 probably in `main()`. If you use `gtest_main`, you need to call this before
 `main()` starts for it to take effect. One way to do this is to define a global
