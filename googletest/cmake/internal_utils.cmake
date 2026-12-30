@@ -160,6 +160,9 @@ function(cxx_library_with_type name type cxx_flags)
     COMPILE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
   # Make PDBs match library name.
   get_target_property(pdb_debug_postfix ${name} DEBUG_POSTFIX)
+  if (NOT pdb_debug_postfix)
+    set(pdb_debug_postfix "")
+endif()
   set_target_properties(${name}
     PROPERTIES
     PDB_NAME "${name}"
