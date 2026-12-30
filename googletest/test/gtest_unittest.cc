@@ -183,6 +183,18 @@ TEST_F(StreamingListenerTest, OnTestPartResult) {
       *output());
 }
 
+// Uses a real socket writer pointed at a port with no server listening. The
+// failed connection should only be reported as a warning: streaming is
+// disabled and the test program keeps running, including when it closes the
+// connection at the end.
+TEST(StreamingListenerSocketTest, UnreachableServerDoesNotAbort) {
+  StreamingListener listener("127.0.0.1", "1");
+  UnitTest* const unit_test = UnitTest::GetInstance();
+  listener.OnTestProgramStart(*unit_test);
+  listener.OnTestIterationEnd(*unit_test, 0);
+  listener.OnTestProgramEnd(*unit_test);
+}
+
 #endif  // GTEST_CAN_STREAM_RESULTS_
 
 // Provides access to otherwise private parts of the TestEventListeners class
