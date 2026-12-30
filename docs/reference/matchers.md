@@ -349,3 +349,24 @@ macros are not sufficient, you can directly implement
              ExplainMatchResult(matcher, arg.y(), result_listener);
     }
     ```
+
+## Exception Matchers
+
+The following matchers work on callables (functions, lambdas, functors that take
+no arguments) and check whether invoking them throws. They require exceptions to
+be enabled (`GTEST_HAS_EXCEPTIONS`).
+
+| Matcher | Description |
+| :--- | :--- |
+| `Throws<E>()` | `argument` is a callable that throws an exception of type `E`. |
+| `Throws<E>(m)` | `argument` is a callable that throws an exception of type `E` that matches `m`. |
+| `ThrowsMessage<E>(m)` | `argument` is a callable that throws an exception of type `E` whose `what()` matches `m`. |
+
+For example:
+
+```cpp
+auto f = [] { throw std::runtime_error("disk full"); };
+
+EXPECT_THAT(f, Throws<std::runtime_error>());
+EXPECT_THAT(f, ThrowsMessage<std::runtime_error>(HasSubstr("disk")));
+```
