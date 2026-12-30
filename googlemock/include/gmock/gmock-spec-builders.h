@@ -134,6 +134,21 @@ class NaggyMockImpl;
 // calls to ensure the integrity of the mock objects' states.
 GTEST_API_ GTEST_DECLARE_STATIC_MUTEX_(g_gmock_mutex);
 
+// Nesting depth of expectation matching on the current thread. Matchers can
+// run user code, which may call another mock and try to re-lock
+// g_gmock_mutex; a thread-local flag reports that without racing on mutex
+// internals.
+inline int& GMockExpectationMatchDepth() {
+  static thread_local int depth = 0;
+  return depth;
+}
+
+class GMockExpectationMatchGuard {
+ public:
+  GMockExpectationMatchGuard() { ++GMockExpectationMatchDepth(); }
+  ~GMockExpectationMatchGuard() { --GMockExpectationMatchDepth(); }
+};
+
 // Abstract base class of FunctionMocker.  This is the
 // type-agnostic part of the function mocker interface.  Its pure
 // virtual methods are implemented by FunctionMocker.
@@ -1647,6 +1662,9 @@ class FunctionMocker<R(Args...)> final : public UntypedFunctionMockerBase {
     const ArgumentTuple& args =
         *static_cast<const ArgumentTuple*>(untyped_args);
     MutexLock l(g_gmock_mutex);
+    // Matchers may run user code while the mutex is held. Mark this scope so
+    // a mock call re-entering gmock reports a clear failure instead of hanging.
+    GMockExpectationMatchGuard match_guard;
     TypedExpectation<F>* exp = this->FindMatchingExpectationLocked(args);
     if (exp == nullptr) {  // A match wasn't found.
       this->FormatUnexpectedCallMessageLocked(args, what, why);

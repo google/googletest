@@ -324,6 +324,14 @@ void UntypedFunctionMockerBase::RegisterOwner(const void* mock_obj)
 void UntypedFunctionMockerBase::SetOwnerAndName(const void* mock_obj,
                                                 const char* name)
     GTEST_LOCK_EXCLUDED_(g_gmock_mutex) {
+  // A mock called from a matcher (or other code evaluated while an
+  // expectation is being matched) would try to re-lock the same
+  // non-recursive mutex and hang forever. Fail with a clear diagnostic
+  // instead of deadlocking.
+  Assert(GMockExpectationMatchDepth() == 0, __FILE__, __LINE__,
+         "A mock function was called while a mock expectation was being "
+         "matched (for example, from a matcher or operator==). This would "
+         "deadlock. Use a fake object or a plain function for such calls.");
   // We protect name_ under g_gmock_mutex in case this mock function
   // is called from two threads concurrently.
   MutexLock l(g_gmock_mutex);
