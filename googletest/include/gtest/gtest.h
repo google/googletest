@@ -51,6 +51,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 #include <memory>
 #include <ostream>
@@ -2242,6 +2243,9 @@ constexpr bool StaticAssertTypeEq() noexcept {
 // implementation-dependent whether or not the path is terminated by the
 // directory-separator character.
 GTEST_API_ std::string TempDir();
+
+// Returns the same temporary directory path as TempDir() as a filesystem path.
+GTEST_API_ std::filesystem::path TempPath();
 
 // Returns a path to a directory that contains ancillary data files that might
 // be used by tests. It is implementation dependent whether or not the path is

@@ -7103,6 +7103,8 @@ std::string TempDir() {
 #endif
 }
 
+std::filesystem::path TempPath() { return std::filesystem::path(TempDir()); }
+
 #if GTEST_HAS_FILE_SYSTEM && !defined(GTEST_CUSTOM_SRCDIR_FUNCTION_)
 // Returns the directory path (including terminating separator) of the current
 // executable as derived from argv[0].
