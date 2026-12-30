@@ -260,6 +260,7 @@ using testing::internal::EqFailure;
 using testing::internal::FloatingPoint;
 using testing::internal::ForEach;
 using testing::internal::FormatEpochTimeInMillisAsIso8601;
+using testing::internal::FormatTimeInMillisAsDuration;
 using testing::internal::FormatTimeInMillisAsSeconds;
 using testing::internal::GetElementOr;
 using testing::internal::GetNextRandomSeed;
@@ -439,6 +440,34 @@ TEST(FormatTimeInMillisAsSecondsTest, FormatsNegativeNumber) {
   EXPECT_EQ("-100.", FormatTimeInMillisAsSeconds(-100000));
   EXPECT_EQ("-123.456", FormatTimeInMillisAsSeconds(-123456));
   EXPECT_EQ("-1234567.89", FormatTimeInMillisAsSeconds(-1234567890));
+}
+
+// Tests FormatTimeInMillisAsDuration().
+
+TEST(FormatTimeInMillisAsDurationTest, FormatsZero) {
+  EXPECT_EQ("0s", FormatTimeInMillisAsDuration(0));
+}
+
+TEST(FormatTimeInMillisAsDurationTest, FormatsPositiveNumber) {
+  EXPECT_EQ("0.003s", FormatTimeInMillisAsDuration(3));
+  EXPECT_EQ("0.01s", FormatTimeInMillisAsDuration(10));
+  EXPECT_EQ("0.2s", FormatTimeInMillisAsDuration(200));
+  EXPECT_EQ("1.2s", FormatTimeInMillisAsDuration(1200));
+  EXPECT_EQ("3s", FormatTimeInMillisAsDuration(3000));
+  EXPECT_EQ("10s", FormatTimeInMillisAsDuration(10000));
+  EXPECT_EQ("100s", FormatTimeInMillisAsDuration(100000));
+  EXPECT_EQ("123.456s", FormatTimeInMillisAsDuration(123456));
+}
+
+TEST(FormatTimeInMillisAsDurationTest, PreservesMillisecondsInLongDurations) {
+  EXPECT_EQ("1000.001s", FormatTimeInMillisAsDuration(1000001));
+  EXPECT_EQ("1234.567s", FormatTimeInMillisAsDuration(1234567));
+  EXPECT_EQ("86399.999s", FormatTimeInMillisAsDuration(86399999));
+}
+
+TEST(FormatTimeInMillisAsDurationTest, DoesNotUseScientificNotation) {
+  EXPECT_EQ("1000000s", FormatTimeInMillisAsDuration(1000000000));
+  EXPECT_EQ("1234567.89s", FormatTimeInMillisAsDuration(1234567890));
 }
 
 // TODO: b/287046337 - In emscripten, local time zone modification is not

@@ -97,6 +97,10 @@ GTEST_API_ bool ShouldUseColor(bool stdout_is_tty);
 // seconds, the output has a trailing decimal point (e.g., "N." instead of "N").
 GTEST_API_ std::string FormatTimeInMillisAsSeconds(TimeInMillis ms);
 
+// Formats the given time in milliseconds as seconds with an "s" suffix, as used
+// in the JSON report.
+GTEST_API_ std::string FormatTimeInMillisAsDuration(TimeInMillis ms);
+
 // Converts the given time in milliseconds to a date string in the ISO 8601
 // format, without the timezone information.  N.B.: due to the use the
 // non-reentrant localtime() function, this function is not thread safe.  Do

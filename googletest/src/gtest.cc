@@ -4660,9 +4660,15 @@ std::string JsonUnitTestResultPrinter::EscapeJson(const std::string& str) {
 // object.
 
 // Formats the given time in milliseconds as seconds.
-static std::string FormatTimeInMillisAsDuration(TimeInMillis ms) {
+std::string FormatTimeInMillisAsDuration(TimeInMillis ms) {
   ::std::stringstream ss;
-  ss << (static_cast<double>(ms) * 1e-3) << "s";
+  // Uses fixed notation with just enough digits to represent ms exactly. The
+  // default stream precision would drop the milliseconds of long durations, and
+  // eventually switch to scientific notation.
+  ss << std::fixed
+     << std::setprecision(
+            ms % 1000 == 0 ? 0 : (ms % 100 == 0 ? 1 : (ms % 10 == 0 ? 2 : 3)))
+     << (static_cast<double>(ms) * 1e-3) << "s";
   return ss.str();
 }
 
