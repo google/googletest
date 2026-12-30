@@ -2374,6 +2374,24 @@ TEST_F(UnorderedElementsAreTest, PerformanceHalfStrict) {
       << listener.str();
 }
 
+MATCHER_P(EqualsWithReason, expected, "") {
+  *result_listener << "difference is " << arg - expected;
+  return arg == expected;
+}
+
+TEST_F(UnorderedElementsAreTest, ExplainsOnlyUnmatchedElements) {
+  const std::vector<int> values = {2, 7};
+  StringMatchResultListener listener;
+  EXPECT_FALSE(ExplainMatchResult(
+      UnorderedElementsAre(EqualsWithReason(1), EqualsWithReason(2)), values,
+      &listener));
+  EXPECT_THAT(listener.str(), HasSubstr("element #1: 7"));
+  EXPECT_THAT(listener.str(), HasSubstr("matcher #0: difference is 6"));
+  EXPECT_THAT(listener.str(), HasSubstr("matcher #1: difference is 5"));
+  EXPECT_THAT(listener.str(), Not(HasSubstr("difference is 1")));
+  EXPECT_THAT(listener.str(), Not(HasSubstr("difference is 0")));
+}
+
 TEST_F(UnorderedElementsAreTest, FailMessageCountWrong) {
   std::vector<int> v;
   v.push_back(4);
@@ -2828,7 +2846,10 @@ TEST(UnorderedPointwiseTest, RejectsWrongContent) {
   EXPECT_THAT(lhs, Not(UnorderedPointwise(IsHalfOf(), rhs)));
   EXPECT_EQ(
       "where the following elements don't match any matchers:\n"
-      "element #1: 2",
+      "element #1: 2\n"
+      "  matcher #0: where the second/2 is 1\n"
+      "  matcher #1: where the second/2 is 3\n"
+      "  matcher #2: where the second/2 is 3",
       Explain(UnorderedPointwise(IsHalfOf(), rhs), lhs));
 }
 
