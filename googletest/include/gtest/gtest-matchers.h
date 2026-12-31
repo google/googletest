@@ -177,7 +177,7 @@ namespace internal {
 // A match result listener that ignores the explanation.
 class [[nodiscard]] DummyMatchResultListener : public MatchResultListener {
  public:
-  DummyMatchResultListener() : MatchResultListener(nullptr) {}
+  DummyMatchResultListener() : MatchResultListener(/*os=*/nullptr) {}
 
  private:
   DummyMatchResultListener(const DummyMatchResultListener&) = delete;
@@ -881,7 +881,8 @@ class [[nodiscard]] MatchesRegexMatcher {
 // The matcher takes ownership of 'regex'.
 inline PolymorphicMatcher<internal::MatchesRegexMatcher> MatchesRegex(
     const internal::RE* regex) {
-  return MakePolymorphicMatcher(internal::MatchesRegexMatcher(regex, true));
+  return MakePolymorphicMatcher(
+      internal::MatchesRegexMatcher(regex, /*full_match=*/true));
 }
 template <typename T = std::string>
 std::enable_if_t<std::is_constructible_v<internal::RE, internal::StringType<T>>,
@@ -894,7 +895,8 @@ MatchesRegex(const T& regex) {
 // The matcher takes ownership of 'regex'.
 inline PolymorphicMatcher<internal::MatchesRegexMatcher> ContainsRegex(
     const internal::RE* regex) {
-  return MakePolymorphicMatcher(internal::MatchesRegexMatcher(regex, false));
+  return MakePolymorphicMatcher(
+      internal::MatchesRegexMatcher(regex, /*full_match=*/false));
 }
 template <typename T = std::string>
 std::enable_if_t<std::is_constructible_v<internal::RE, internal::StringType<T>>,
@@ -923,7 +925,7 @@ Matcher<T>::Matcher(T value) {
 template <typename T>
 template <typename U>
 Matcher<T>::Matcher(U, std::enable_if_t<std::is_same_v<U, std::nullptr_t>>*) {
-  *this = Eq(nullptr);
+  *this = Eq(/*x=*/nullptr);
 }
 
 // Creates a monomorphic matcher that matches anything with type Lhs
