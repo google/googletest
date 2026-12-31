@@ -5711,6 +5711,9 @@ class ParseFlagsTest : public Test {
     GTEST_FLAG_SET(death_test_use_fork, false);
     GTEST_FLAG_SET(fail_fast, false);
     GTEST_FLAG_SET(filter, "");
+#if GTEST_USE_OWN_FLAGFILE_FLAG_
+    GTEST_FLAG_SET(flagfile, "");
+#endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
     GTEST_FLAG_SET(list_tests, false);
     GTEST_FLAG_SET(output, "");
     GTEST_FLAG_SET(brief, false);
@@ -6403,6 +6406,56 @@ TEST_F(FlagfileTest, SeveralFlags) {
   expected_flags.list_tests = true;
 
   GTEST_TEST_PARSING_FLAGS_(argv, argv2, expected_flags, false);
+}
+
+// Tests that a flagfile named by the GTEST_FLAGFILE environment
+// variable (which provides the flagfile flag's default value) is
+// loaded even when --gtest_flagfile is not on the command line.
+TEST_F(FlagfileTest, FromEnvironment) {
+  internal::FilePath flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=abc"));
+  // Simulate the default value coming from GTEST_FLAGFILE.
+  GTEST_FLAG_SET(flagfile, flagfile_path.c_str());
+
+  const char* argv[] = {"foo.exe", nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, Flags::Filter("abc"), false);
+}
+
+// Tests that a flag on the command line takes precedence over the
+// same flag in the environment's flagfile.
+TEST_F(FlagfileTest, CommandLineOverridesEnvironment) {
+  internal::FilePath flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=abc"));
+  GTEST_FLAG_SET(flagfile, flagfile_path.c_str());
+
+  const char* argv[] = {"foo.exe", "--" GTEST_FLAG_PREFIX_ "filter=xyz",
+                        nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, Flags::Filter("xyz"), false);
+}
+
+// Tests that --gtest_flagfile on the command line takes precedence
+// over the environment's flagfile.
+TEST_F(FlagfileTest, CommandLineFlagfileOverridesEnvironment) {
+  internal::FilePath env_flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=abc"));
+  GTEST_FLAG_SET(flagfile, env_flagfile_path.c_str());
+
+  internal::FilePath flagfile_path(
+      CreateFlagfile("--" GTEST_FLAG_PREFIX_ "filter=xyz"));
+  std::string flagfile_flag =
+      std::string("--" GTEST_FLAG_PREFIX_ "flagfile=") + flagfile_path.c_str();
+
+  const char* argv[] = {"foo.exe", flagfile_flag.c_str(), nullptr};
+
+  const char* argv2[] = {"foo.exe", nullptr};
+
+  GTEST_TEST_PARSING_FLAGS_(argv, argv2, Flags::Filter("xyz"), false);
 }
 #endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
 
