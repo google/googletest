@@ -1381,7 +1381,8 @@ AssertionResult CmpHelperEQFailure(const char* lhs_expression,
                                    const T2& rhs) {
   return EqFailure(lhs_expression, rhs_expression,
                    FormatForComparisonFailureMessage(lhs, rhs),
-                   FormatForComparisonFailureMessage(rhs, lhs), false);
+                   FormatForComparisonFailureMessage(rhs, lhs),
+                   /*ignoring_case=*/false);
 }
 
 // This block of code defines operator==/!=
@@ -1607,7 +1608,7 @@ AssertionResult CmpHelperFloatingPointEQ(const char* lhs_expression,
 
   return EqFailure(lhs_expression, rhs_expression,
                    StringStreamToString(&lhs_ss), StringStreamToString(&rhs_ss),
-                   false);
+                   /*ignoring_case=*/false);
 }
 
 // Helper function for implementing ASSERT_NEAR.
