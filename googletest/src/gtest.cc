@@ -6873,6 +6873,16 @@ static bool ParseFlagFileFlag(const char* const arg) {
 // instantiated to either char or wchar_t.
 template <typename CharType>
 void ParseGoogleTestFlagsOnlyImpl(int* argc, CharType** argv) {
+#if GTEST_USE_OWN_FLAGFILE_FLAG_ && GTEST_HAS_FILE_SYSTEM
+  // The flagfile flag's default value comes from the GTEST_FLAGFILE
+  // environment variable. Load it before parsing the command line so
+  // that flags specified there (including another --gtest_flagfile)
+  // take precedence over the ones in the environment's flagfile.
+  if (!GTEST_FLAG_GET(flagfile).empty()) {
+    LoadFlagsFromFile(GTEST_FLAG_GET(flagfile));
+  }
+#endif  // GTEST_USE_OWN_FLAGFILE_FLAG_ && GTEST_HAS_FILE_SYSTEM
+
   for (int i = 1; i < *argc; i++) {
     const std::string arg_string = StreamableToString(argv[i]);
     const char* const arg = arg_string.c_str();

@@ -151,6 +151,9 @@ class GTestFlagSaver {
     death_test_use_fork_ = GTEST_FLAG_GET(death_test_use_fork);
     fail_fast_ = GTEST_FLAG_GET(fail_fast);
     filter_ = GTEST_FLAG_GET(filter);
+#if GTEST_USE_OWN_FLAGFILE_FLAG_
+    flagfile_ = GTEST_FLAG_GET(flagfile);
+#endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
     internal_run_death_test_ = GTEST_FLAG_GET(internal_run_death_test);
     list_tests_ = GTEST_FLAG_GET(list_tests);
     output_ = GTEST_FLAG_GET(output);
@@ -177,6 +180,9 @@ class GTestFlagSaver {
     GTEST_FLAG_SET(death_test_style, death_test_style_);
     GTEST_FLAG_SET(death_test_use_fork, death_test_use_fork_);
     GTEST_FLAG_SET(filter, filter_);
+#if GTEST_USE_OWN_FLAGFILE_FLAG_
+    GTEST_FLAG_SET(flagfile, flagfile_);
+#endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
     GTEST_FLAG_SET(fail_fast, fail_fast_);
     GTEST_FLAG_SET(internal_run_death_test, internal_run_death_test_);
     GTEST_FLAG_SET(list_tests, list_tests_);
@@ -205,6 +211,9 @@ class GTestFlagSaver {
   bool death_test_use_fork_;
   bool fail_fast_;
   std::string filter_;
+#if GTEST_USE_OWN_FLAGFILE_FLAG_
+  std::string flagfile_;
+#endif  // GTEST_USE_OWN_FLAGFILE_FLAG_
   std::string internal_run_death_test_;
   bool list_tests_;
   std::string output_;
