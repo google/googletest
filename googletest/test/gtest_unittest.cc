@@ -1619,7 +1619,10 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(death_test_use_fork, false);
     GTEST_FLAG_SET(color, "auto");
     GTEST_FLAG_SET(fail_fast, false);
+    GTEST_FLAG_SET(fail_if_no_test_linked, false);
+    GTEST_FLAG_SET(fail_if_no_test_selected, false);
     GTEST_FLAG_SET(filter, "");
+    GTEST_FLAG_SET(install_failure_signal_handler, false);
     GTEST_FLAG_SET(list_tests, false);
     GTEST_FLAG_SET(output, "");
     GTEST_FLAG_SET(brief, false);
@@ -1627,10 +1630,13 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(random_seed, 0);
     GTEST_FLAG_SET(repeat, 1);
     GTEST_FLAG_SET(recreate_environments_when_repeating, true);
+    GTEST_FLAG_SET(shard_index, -1);
+    GTEST_FLAG_SET(show_internal_stack_frames, false);
     GTEST_FLAG_SET(shuffle, false);
     GTEST_FLAG_SET(stack_trace_depth, kMaxStackTraceDepth);
     GTEST_FLAG_SET(stream_result_to, "");
     GTEST_FLAG_SET(throw_on_failure, false);
+    GTEST_FLAG_SET(total_shards, -1);
   }
 
   // Restores the Google Test flags that the tests have modified.  This will
@@ -1650,7 +1656,10 @@ class GTestFlagSaverTest : public Test {
     EXPECT_TRUE(GTEST_FLAG_GET(death_test_core_dumps));
     EXPECT_FALSE(GTEST_FLAG_GET(death_test_use_fork));
     EXPECT_FALSE(GTEST_FLAG_GET(fail_fast));
+    EXPECT_FALSE(GTEST_FLAG_GET(fail_if_no_test_linked));
+    EXPECT_FALSE(GTEST_FLAG_GET(fail_if_no_test_selected));
     EXPECT_STREQ("", GTEST_FLAG_GET(filter).c_str());
+    EXPECT_FALSE(GTEST_FLAG_GET(install_failure_signal_handler));
     EXPECT_FALSE(GTEST_FLAG_GET(list_tests));
     EXPECT_STREQ("", GTEST_FLAG_GET(output).c_str());
     EXPECT_FALSE(GTEST_FLAG_GET(brief));
@@ -1658,10 +1667,13 @@ class GTestFlagSaverTest : public Test {
     EXPECT_EQ(0, GTEST_FLAG_GET(random_seed));
     EXPECT_EQ(1, GTEST_FLAG_GET(repeat));
     EXPECT_TRUE(GTEST_FLAG_GET(recreate_environments_when_repeating));
+    EXPECT_EQ(-1, GTEST_FLAG_GET(shard_index));
+    EXPECT_FALSE(GTEST_FLAG_GET(show_internal_stack_frames));
     EXPECT_FALSE(GTEST_FLAG_GET(shuffle));
     EXPECT_EQ(kMaxStackTraceDepth, GTEST_FLAG_GET(stack_trace_depth));
     EXPECT_STREQ("", GTEST_FLAG_GET(stream_result_to).c_str());
     EXPECT_FALSE(GTEST_FLAG_GET(throw_on_failure));
+    EXPECT_EQ(-1, GTEST_FLAG_GET(total_shards));
 
     GTEST_FLAG_SET(also_run_disabled_tests, true);
     GTEST_FLAG_SET(break_on_failure, true);
@@ -1670,7 +1682,10 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(death_test_core_dumps, false);
     GTEST_FLAG_SET(death_test_use_fork, true);
     GTEST_FLAG_SET(fail_fast, true);
+    GTEST_FLAG_SET(fail_if_no_test_linked, true);
+    GTEST_FLAG_SET(fail_if_no_test_selected, true);
     GTEST_FLAG_SET(filter, "abc");
+    GTEST_FLAG_SET(install_failure_signal_handler, true);
     GTEST_FLAG_SET(list_tests, true);
     GTEST_FLAG_SET(output, "xml:foo.xml");
     GTEST_FLAG_SET(brief, true);
@@ -1678,10 +1693,13 @@ class GTestFlagSaverTest : public Test {
     GTEST_FLAG_SET(random_seed, 1);
     GTEST_FLAG_SET(repeat, 100);
     GTEST_FLAG_SET(recreate_environments_when_repeating, false);
+    GTEST_FLAG_SET(shard_index, 1);
+    GTEST_FLAG_SET(show_internal_stack_frames, true);
     GTEST_FLAG_SET(shuffle, true);
     GTEST_FLAG_SET(stack_trace_depth, 1);
     GTEST_FLAG_SET(stream_result_to, "localhost:1234");
     GTEST_FLAG_SET(throw_on_failure, true);
+    GTEST_FLAG_SET(total_shards, 2);
   }
 
  private:
