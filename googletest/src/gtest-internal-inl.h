@@ -72,6 +72,8 @@ GTEST_DISABLE_MSC_WARNINGS_PUSH_(4251 \
 // Google Test's own unit tests to be able to access it. Therefore we
 // declare it here as opposed to in gtest.h.
 GTEST_DECLARE_bool_(death_test_use_fork);
+GTEST_DECLARE_bool_(fail_if_no_test_linked);
+GTEST_DECLARE_bool_(fail_if_no_test_selected);
 
 namespace testing {
 namespace internal {
@@ -150,7 +152,11 @@ class GTestFlagSaver {
     death_test_style_ = GTEST_FLAG_GET(death_test_style);
     death_test_use_fork_ = GTEST_FLAG_GET(death_test_use_fork);
     fail_fast_ = GTEST_FLAG_GET(fail_fast);
+    fail_if_no_test_linked_ = GTEST_FLAG_GET(fail_if_no_test_linked);
+    fail_if_no_test_selected_ = GTEST_FLAG_GET(fail_if_no_test_selected);
     filter_ = GTEST_FLAG_GET(filter);
+    install_failure_signal_handler_ =
+        GTEST_FLAG_GET(install_failure_signal_handler);
     internal_run_death_test_ = GTEST_FLAG_GET(internal_run_death_test);
     list_tests_ = GTEST_FLAG_GET(list_tests);
     output_ = GTEST_FLAG_GET(output);
@@ -161,10 +167,13 @@ class GTestFlagSaver {
     repeat_ = GTEST_FLAG_GET(repeat);
     recreate_environments_when_repeating_ =
         GTEST_FLAG_GET(recreate_environments_when_repeating);
+    shard_index_ = GTEST_FLAG_GET(shard_index);
+    show_internal_stack_frames_ = GTEST_FLAG_GET(show_internal_stack_frames);
     shuffle_ = GTEST_FLAG_GET(shuffle);
     stack_trace_depth_ = GTEST_FLAG_GET(stack_trace_depth);
     stream_result_to_ = GTEST_FLAG_GET(stream_result_to);
     throw_on_failure_ = GTEST_FLAG_GET(throw_on_failure);
+    total_shards_ = GTEST_FLAG_GET(total_shards);
   }
 
   // The d'tor is not virtual.  DO NOT INHERIT FROM THIS CLASS.
@@ -178,6 +187,10 @@ class GTestFlagSaver {
     GTEST_FLAG_SET(death_test_use_fork, death_test_use_fork_);
     GTEST_FLAG_SET(filter, filter_);
     GTEST_FLAG_SET(fail_fast, fail_fast_);
+    GTEST_FLAG_SET(fail_if_no_test_linked, fail_if_no_test_linked_);
+    GTEST_FLAG_SET(fail_if_no_test_selected, fail_if_no_test_selected_);
+    GTEST_FLAG_SET(install_failure_signal_handler,
+                   install_failure_signal_handler_);
     GTEST_FLAG_SET(internal_run_death_test, internal_run_death_test_);
     GTEST_FLAG_SET(list_tests, list_tests_);
     GTEST_FLAG_SET(output, output_);
@@ -188,10 +201,13 @@ class GTestFlagSaver {
     GTEST_FLAG_SET(repeat, repeat_);
     GTEST_FLAG_SET(recreate_environments_when_repeating,
                    recreate_environments_when_repeating_);
+    GTEST_FLAG_SET(shard_index, shard_index_);
+    GTEST_FLAG_SET(show_internal_stack_frames, show_internal_stack_frames_);
     GTEST_FLAG_SET(shuffle, shuffle_);
     GTEST_FLAG_SET(stack_trace_depth, stack_trace_depth_);
     GTEST_FLAG_SET(stream_result_to, stream_result_to_);
     GTEST_FLAG_SET(throw_on_failure, throw_on_failure_);
+    GTEST_FLAG_SET(total_shards, total_shards_);
   }
 
  private:
@@ -204,7 +220,10 @@ class GTestFlagSaver {
   std::string death_test_style_;
   bool death_test_use_fork_;
   bool fail_fast_;
+  bool fail_if_no_test_linked_;
+  bool fail_if_no_test_selected_;
   std::string filter_;
+  bool install_failure_signal_handler_;
   std::string internal_run_death_test_;
   bool list_tests_;
   std::string output_;
@@ -214,10 +233,13 @@ class GTestFlagSaver {
   int32_t random_seed_;
   int32_t repeat_;
   bool recreate_environments_when_repeating_;
+  int32_t shard_index_;
+  bool show_internal_stack_frames_;
   bool shuffle_;
   int32_t stack_trace_depth_;
   std::string stream_result_to_;
   bool throw_on_failure_;
+  int32_t total_shards_;
 };
 
 // Converts a Unicode code point to a narrow string in UTF-8 encoding.
