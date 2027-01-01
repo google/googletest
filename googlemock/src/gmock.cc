@@ -127,7 +127,7 @@ static bool ParseGoogleMockFlag(const char* str, const char* flag_name,
 static bool ParseGoogleMockFlag(const char* str, const char* flag_name,
                                 int32_t* value) {
   // Gets the value of the flag as a string.
-  const char* const value_str = ParseGoogleMockFlagValue(str, flag_name, true);
+  const char* const value_str = ParseGoogleMockFlagValue(str, flag_name, false);
 
   // Aborts if the parsing failed.
   if (value_str == nullptr) return false;
