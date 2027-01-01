@@ -1645,6 +1645,22 @@ TEST(AllOfArrayTest, Matchers) {
   EXPECT_THAT(1, AllOfArray({Ge(0), Ge(1)}));
 }
 
+TEST(AllOfArrayTest, DescribesSelfCorrectly) {
+  const std::vector<int> v0{};
+  const std::vector<int> v1{1};
+  const std::vector<int> v2{2, 3};
+  const Matcher<int> m0 = AllOfArray(v0);
+  const Matcher<int> m1 = AllOfArray(v1);
+  const Matcher<int> m2 = AllOfArray(v2);
+  // An empty AllOfArray() matches every value.
+  EXPECT_EQ("is anything", Describe(m0));
+  EXPECT_EQ("(is equal to 1)", Describe(m1));
+  EXPECT_EQ("(is equal to 2) and (is equal to 3)", Describe(m2));
+  EXPECT_EQ("never matches", DescribeNegation(m0));
+  EXPECT_EQ("(isn't equal to 1)", DescribeNegation(m1));
+  EXPECT_EQ("(isn't equal to 2) or (isn't equal to 3)", DescribeNegation(m2));
+}
+
 INSTANTIATE_GTEST_MATCHER_TEST_P(AnyOfArrayTest);
 
 TEST(AnyOfArrayTest, BasicForms) {
@@ -1713,10 +1729,10 @@ TEST_P(AnyOfArrayTestP, ExplainsMatchResultCorrectly) {
   EXPECT_EQ("isn't equal to 1", Explain(m1, 2));
   EXPECT_EQ("which matches (is equal to 3)", Explain(m2, 3));
   EXPECT_EQ("isn't equal to 2, and isn't equal to 3", Explain(m2, 4));
-  EXPECT_EQ("()", Describe(m0));
+  EXPECT_EQ("never matches", Describe(m0));
   EXPECT_EQ("(is equal to 1)", Describe(m1));
   EXPECT_EQ("(is equal to 2) or (is equal to 3)", Describe(m2));
-  EXPECT_EQ("()", DescribeNegation(m0));
+  EXPECT_EQ("is anything", DescribeNegation(m0));
   EXPECT_EQ("(isn't equal to 1)", DescribeNegation(m1));
   EXPECT_EQ("(isn't equal to 2) and (isn't equal to 3)", DescribeNegation(m2));
   // Explain with matchers
