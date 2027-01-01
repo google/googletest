@@ -3133,6 +3133,26 @@ auto Second(T& x, Rank1) -> decltype((x.second)) {  // NOLINT
 struct DefaultGetDistance {
   template <typename T, typename U>
   auto operator()(const T& lhs, const U& rhs) const {
+    return GetDistance(lhs, rhs, std::is_unsigned<decltype(lhs - rhs)>());
+  }
+
+ private:
+  // When lhs - rhs has an unsigned type (e.g. both operands are unsigned, or
+  // one is size_t and the other an int), abs(lhs - rhs) is ill-formed because
+  // there is no unsigned overload of abs(), and lhs - rhs would wrap around
+  // anyway when lhs < rhs. Subtract the smaller value from the larger instead.
+  template <typename T, typename U>
+  static auto GetDistance(const T& lhs, const U& rhs,
+                          std::true_type /* unsigned */) {
+    using Unsigned = decltype(lhs - rhs);
+    const Unsigned l = static_cast<Unsigned>(lhs);
+    const Unsigned r = static_cast<Unsigned>(rhs);
+    return l < r ? static_cast<Unsigned>(r - l) : static_cast<Unsigned>(l - r);
+  }
+
+  template <typename T, typename U>
+  static auto GetDistance(const T& lhs, const U& rhs,
+                          std::false_type /* unsigned */) {
     using std::abs;
     // Allow finding abs() in the type's namespace via ADL.
     return abs(lhs - rhs);
