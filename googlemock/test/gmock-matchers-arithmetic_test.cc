@@ -32,10 +32,13 @@
 // This file tests some commonly used argument matchers.
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <memory>
 #include <ostream>
 #include <string>
+#include <vector>
 
 #include "gmock/gmock.h"
 #include "test/gmock-matchers_test.h"
@@ -466,6 +469,47 @@ TEST(DistanceFrom, CanBeUsedOnCompatibleTypes) {
 
   EXPECT_THAT(0.58f, DistanceFrom(0.5f, Le(0.1)));
   EXPECT_THAT(0.2f, Not(DistanceFrom(0.5f, Le(0.1))));
+}
+
+// Tests that DistanceFrom() works on signed integers.
+TEST(DistanceFrom, CanBeUsedOnSignedIntegers) {
+  EXPECT_THAT(3, DistanceFrom(5, Le(2)));
+  EXPECT_THAT(7, DistanceFrom(5, Le(2)));
+  EXPECT_THAT(2, Not(DistanceFrom(5, Le(2))));
+  EXPECT_THAT(-3, DistanceFrom(-5, Eq(2)));
+}
+
+// Tests that DistanceFrom() works on unsigned integers, where the distance
+// must not wrap around when the value is less than the target.
+TEST(DistanceFrom, CanBeUsedOnUnsignedIntegers) {
+  EXPECT_THAT(3u, DistanceFrom(5u, Le(2u)));
+  EXPECT_THAT(7u, DistanceFrom(5u, Le(2u)));
+  EXPECT_THAT(2u, Not(DistanceFrom(5u, Le(2u))));
+  EXPECT_THAT(8u, Not(DistanceFrom(5u, Le(2u))));
+
+  EXPECT_THAT(uint64_t{3}, DistanceFrom(uint64_t{5}, Eq(uint64_t{2})));
+  EXPECT_THAT(uint64_t{7}, DistanceFrom(uint64_t{5}, Eq(uint64_t{2})));
+  EXPECT_THAT(uint64_t{0},
+              DistanceFrom(std::numeric_limits<uint64_t>::max(),
+                           Eq(std::numeric_limits<uint64_t>::max())));
+  EXPECT_THAT(
+      std::numeric_limits<uint64_t>::max(),
+      DistanceFrom(uint64_t{0}, Eq(std::numeric_limits<uint64_t>::max())));
+
+  // Types narrower than int are promoted to int before subtracting.
+  EXPECT_THAT(uint8_t{3}, DistanceFrom(uint8_t{5}, Le(2)));
+  EXPECT_THAT(uint8_t{2}, Not(DistanceFrom(uint8_t{5}, Le(2))));
+}
+
+// Tests that DistanceFrom() works on a size_t value with an int target, as in
+// EXPECT_THAT(v.size(), DistanceFrom(10, Le(2u))).
+TEST(DistanceFrom, CanBeUsedOnSizeWithIntTarget) {
+  const std::vector<int> v(9);
+  EXPECT_THAT(v.size(), DistanceFrom(10, Le(size_t{2})));
+  EXPECT_THAT(v.size(), Not(DistanceFrom(12, Le(size_t{2}))));
+
+  const Matcher<size_t> m = DistanceFrom(10, Lt(size_t{1}));
+  EXPECT_EQ("which is 1 away from 10", Explain(m, size_t{9}));
 }
 
 // A 2-dimensional point. For testing using DistanceFrom() with a custom type
