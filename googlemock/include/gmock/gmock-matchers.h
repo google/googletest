@@ -1331,6 +1331,11 @@ class [[nodiscard]] AllOfMatcherImpl : public MatcherInterface<const T&> {
       : matchers_(std::move(matchers)) {}
 
   void DescribeTo(::std::ostream* os) const override {
+    // An empty conjunction (e.g. AllOfArray({})) matches every value.
+    if (matchers_.empty()) {
+      *os << "is anything";
+      return;
+    }
     *os << "(";
     for (size_t i = 0; i < matchers_.size(); ++i) {
       if (i != 0) *os << ") and (";
@@ -1340,6 +1345,10 @@ class [[nodiscard]] AllOfMatcherImpl : public MatcherInterface<const T&> {
   }
 
   void DescribeNegationTo(::std::ostream* os) const override {
+    if (matchers_.empty()) {
+      *os << "never matches";
+      return;
+    }
     *os << "(";
     for (size_t i = 0; i < matchers_.size(); ++i) {
       if (i != 0) *os << ") or (";
@@ -1467,6 +1476,11 @@ class [[nodiscard]] AnyOfMatcherImpl : public MatcherInterface<const T&> {
       : matchers_(std::move(matchers)) {}
 
   void DescribeTo(::std::ostream* os) const override {
+    // An empty disjunction (e.g. AnyOfArray({})) matches no value.
+    if (matchers_.empty()) {
+      *os << "never matches";
+      return;
+    }
     *os << "(";
     for (size_t i = 0; i < matchers_.size(); ++i) {
       if (i != 0) *os << ") or (";
@@ -1476,6 +1490,10 @@ class [[nodiscard]] AnyOfMatcherImpl : public MatcherInterface<const T&> {
   }
 
   void DescribeNegationTo(::std::ostream* os) const override {
+    if (matchers_.empty()) {
+      *os << "is anything";
+      return;
+    }
     *os << "(";
     for (size_t i = 0; i < matchers_.size(); ++i) {
       if (i != 0) *os << ") and (";
