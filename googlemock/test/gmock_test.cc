@@ -115,6 +115,19 @@ TEST(InitGoogleMockTest, ParsesGoogleMockFlagAndUnrecognizedFlag) {
   TestInitGoogleMock(argv, new_argv, "error");
 }
 
+TEST(InitGoogleMockTest, IgnoresInt32FlagWithoutValue) {
+  const int old_default_behavior = GMOCK_FLAG_GET(default_mock_behavior);
+  GMOCK_FLAG_SET(default_mock_behavior, 2);
+  const char* argv[] = {"foo.exe", "--gmock_default_mock_behavior", nullptr};
+
+  const char* new_argv[] = {"foo.exe", "--gmock_default_mock_behavior",
+                            nullptr};
+
+  TestInitGoogleMock(argv, new_argv, GMOCK_FLAG_GET(verbose));
+  EXPECT_EQ(2, GMOCK_FLAG_GET(default_mock_behavior));
+  GMOCK_FLAG_SET(default_mock_behavior, old_default_behavior);
+}
+
 #if GTEST_HAS_STD_WSTRING
 
 TEST(WideInitGoogleMockTest, ParsesInvalidCommandLine) {
@@ -169,6 +182,20 @@ TEST(WideInitGoogleMockTest, ParsesGoogleMockFlagAndUnrecognizedFlag) {
   const wchar_t* new_argv[] = {L"foo.exe", L"--non_gmock_flag=blah", nullptr};
 
   TestInitGoogleMock(argv, new_argv, "error");
+}
+
+TEST(WideInitGoogleMockTest, IgnoresInt32FlagWithoutValue) {
+  const int old_default_behavior = GMOCK_FLAG_GET(default_mock_behavior);
+  GMOCK_FLAG_SET(default_mock_behavior, 2);
+  const wchar_t* argv[] = {L"foo.exe", L"--gmock_default_mock_behavior",
+                           nullptr};
+
+  const wchar_t* new_argv[] = {L"foo.exe", L"--gmock_default_mock_behavior",
+                               nullptr};
+
+  TestInitGoogleMock(argv, new_argv, GMOCK_FLAG_GET(verbose));
+  EXPECT_EQ(2, GMOCK_FLAG_GET(default_mock_behavior));
+  GMOCK_FLAG_SET(default_mock_behavior, old_default_behavior);
 }
 #endif  // GTEST_HAS_STD_WSTRING
 
