@@ -102,6 +102,20 @@ TYPED_TEST(TestSuiteWithCommentTest, Dummy) {}
 const int kTypedTestSuites = 1;
 const int kTypedTests = 1;
 
+// Reportable tests match the filter and belong to this shard. They include
+// disabled tests even when those tests won't run.
+template <typename TestCollection>
+int ExpectedTestCount(const TestCollection& tests) {
+  const int excluded = GTEST_FLAG_GET(also_run_disabled_tests)
+                           ? 0
+                           : tests.reportable_disabled_test_count();
+  return tests.reportable_test_count() - excluded;
+}
+
+bool ShouldRunDisabledTest(const TestInfo& test) {
+  return GTEST_FLAG_GET(also_run_disabled_tests) && test.is_reportable();
+}
+
 // We can only test the accessors that do not change value while tests run.
 // Since tests can be run in any order, the values the accessors that track
 // test execution (such as failed_test_count) can not be predicted.
@@ -109,10 +123,16 @@ TEST(ApiTest, UnitTestImmutableAccessorsWork) {
   const auto& unit_test = UnitTest::GetInstance();
 
   ASSERT_EQ(2 + kTypedTestSuites, unit_test->total_test_suite_count());
-  EXPECT_EQ(1 + kTypedTestSuites, unit_test->test_suite_to_run_count());
+  int expected_suites = 0;
+  for (int i = 0; i < unit_test->total_test_suite_count(); ++i) {
+    if (ExpectedTestCount(*unit_test->GetTestSuite(i)) > 0) {
+      ++expected_suites;
+    }
+  }
+  EXPECT_EQ(expected_suites, unit_test->test_suite_to_run_count());
   EXPECT_EQ(2, unit_test->disabled_test_count());
   EXPECT_EQ(5 + kTypedTests, unit_test->total_test_count());
-  EXPECT_EQ(3 + kTypedTests, unit_test->test_to_run_count());
+  EXPECT_EQ(ExpectedTestCount(*unit_test), unit_test->test_to_run_count());
 
   const TestSuite** const test_suites = UnitTestHelper::GetSortedTestSuites();
 
@@ -144,7 +164,7 @@ TEST(ApiTest, TestSuiteImmutableAccessorsWork) {
   EXPECT_TRUE(IsNull(test_suite->type_param()));
   EXPECT_TRUE(test_suite->should_run());
   EXPECT_EQ(1, test_suite->disabled_test_count());
-  EXPECT_EQ(3, test_suite->test_to_run_count());
+  EXPECT_EQ(ExpectedTestCount(*test_suite), test_suite->test_to_run_count());
   ASSERT_EQ(4, test_suite->total_test_count());
 
   const TestInfo** tests = UnitTestHelper::GetSortedTests(test_suite);
@@ -153,25 +173,25 @@ TEST(ApiTest, TestSuiteImmutableAccessorsWork) {
   EXPECT_STREQ("ApiTest", tests[0]->test_suite_name());
   EXPECT_TRUE(IsNull(tests[0]->value_param()));
   EXPECT_TRUE(IsNull(tests[0]->type_param()));
-  EXPECT_FALSE(tests[0]->should_run());
+  EXPECT_EQ(ShouldRunDisabledTest(*tests[0]), tests[0]->should_run());
 
   EXPECT_STREQ("TestSuiteDisabledAccessorsWork", tests[1]->name());
   EXPECT_STREQ("ApiTest", tests[1]->test_suite_name());
   EXPECT_TRUE(IsNull(tests[1]->value_param()));
   EXPECT_TRUE(IsNull(tests[1]->type_param()));
-  EXPECT_TRUE(tests[1]->should_run());
+  EXPECT_EQ(tests[1]->is_reportable(), tests[1]->should_run());
 
   EXPECT_STREQ("TestSuiteImmutableAccessorsWork", tests[2]->name());
   EXPECT_STREQ("ApiTest", tests[2]->test_suite_name());
   EXPECT_TRUE(IsNull(tests[2]->value_param()));
   EXPECT_TRUE(IsNull(tests[2]->type_param()));
-  EXPECT_TRUE(tests[2]->should_run());
+  EXPECT_EQ(tests[2]->is_reportable(), tests[2]->should_run());
 
   EXPECT_STREQ("UnitTestImmutableAccessorsWork", tests[3]->name());
   EXPECT_STREQ("ApiTest", tests[3]->test_suite_name());
   EXPECT_TRUE(IsNull(tests[3]->value_param()));
   EXPECT_TRUE(IsNull(tests[3]->type_param()));
-  EXPECT_TRUE(tests[3]->should_run());
+  EXPECT_EQ(tests[3]->is_reportable(), tests[3]->should_run());
 
   delete[] tests;
   tests = nullptr;
@@ -181,9 +201,9 @@ TEST(ApiTest, TestSuiteImmutableAccessorsWork) {
 
   EXPECT_STREQ("TestSuiteWithCommentTest/0", test_suite->name());
   EXPECT_STREQ(GetTypeName<Types<int>>().c_str(), test_suite->type_param());
-  EXPECT_TRUE(test_suite->should_run());
+  EXPECT_EQ(ExpectedTestCount(*test_suite) > 0, test_suite->should_run());
   EXPECT_EQ(0, test_suite->disabled_test_count());
-  EXPECT_EQ(1, test_suite->test_to_run_count());
+  EXPECT_EQ(ExpectedTestCount(*test_suite), test_suite->test_to_run_count());
   ASSERT_EQ(1, test_suite->total_test_count());
 
   tests = UnitTestHelper::GetSortedTests(test_suite);
@@ -192,7 +212,7 @@ TEST(ApiTest, TestSuiteImmutableAccessorsWork) {
   EXPECT_STREQ("TestSuiteWithCommentTest/0", tests[0]->test_suite_name());
   EXPECT_TRUE(IsNull(tests[0]->value_param()));
   EXPECT_STREQ(GetTypeName<Types<int>>().c_str(), tests[0]->type_param());
-  EXPECT_TRUE(tests[0]->should_run());
+  EXPECT_EQ(tests[0]->is_reportable(), tests[0]->should_run());
 
   delete[] tests;
 }
@@ -203,9 +223,9 @@ TEST(ApiTest, TestSuiteDisabledAccessorsWork) {
 
   EXPECT_STREQ("DISABLED_Test", test_suite->name());
   EXPECT_TRUE(IsNull(test_suite->type_param()));
-  EXPECT_FALSE(test_suite->should_run());
+  EXPECT_EQ(ExpectedTestCount(*test_suite) > 0, test_suite->should_run());
   EXPECT_EQ(1, test_suite->disabled_test_count());
-  EXPECT_EQ(0, test_suite->test_to_run_count());
+  EXPECT_EQ(ExpectedTestCount(*test_suite), test_suite->test_to_run_count());
   ASSERT_EQ(1, test_suite->total_test_count());
 
   const TestInfo* const test_info = test_suite->GetTestInfo(0);
@@ -213,7 +233,7 @@ TEST(ApiTest, TestSuiteDisabledAccessorsWork) {
   EXPECT_STREQ("DISABLED_Test", test_info->test_suite_name());
   EXPECT_TRUE(IsNull(test_info->value_param()));
   EXPECT_TRUE(IsNull(test_info->type_param()));
-  EXPECT_FALSE(test_info->should_run());
+  EXPECT_EQ(ShouldRunDisabledTest(*test_info), test_info->should_run());
 }
 
 // These two tests are here to provide support for testing
@@ -226,8 +246,10 @@ class FinalSuccessChecker : public Environment {
   void TearDown() override {
     const auto& unit_test = UnitTest::GetInstance();
 
-    EXPECT_EQ(1 + kTypedTestSuites, unit_test->successful_test_suite_count());
-    EXPECT_EQ(3 + kTypedTests, unit_test->successful_test_count());
+    EXPECT_EQ(unit_test->test_suite_to_run_count(),
+              unit_test->successful_test_suite_count());
+    EXPECT_EQ(ExpectedTestCount(*unit_test),
+              unit_test->successful_test_count());
     EXPECT_EQ(0, unit_test->failed_test_suite_count());
     EXPECT_EQ(0, unit_test->failed_test_count());
     EXPECT_TRUE(unit_test->Passed());
@@ -236,67 +258,73 @@ class FinalSuccessChecker : public Environment {
 
     const TestSuite** const test_suites = UnitTestHelper::GetSortedTestSuites();
 
+    for (int i = 0; i < unit_test->total_test_suite_count(); ++i) {
+      const TestSuite& suite = *test_suites[i];
+      SCOPED_TRACE(suite.name());
+      const int expected = ExpectedTestCount(suite);
+      EXPECT_EQ(expected > 0, suite.should_run());
+      EXPECT_EQ(expected, suite.successful_test_count());
+      EXPECT_EQ(0, suite.failed_test_count());
+      if (suite.should_run()) {
+        EXPECT_TRUE(suite.Passed());
+        EXPECT_FALSE(suite.Failed());
+      }
+      for (int j = 0; j < suite.total_test_count(); ++j) {
+        const TestInfo& test = *suite.GetTestInfo(j);
+        if (test.should_run()) {
+          EXPECT_TRUE(test.result()->Passed()) << test.name();
+        }
+      }
+    }
+
     EXPECT_STREQ("ApiTest", test_suites[0]->name());
     EXPECT_TRUE(IsNull(test_suites[0]->type_param()));
-    EXPECT_TRUE(test_suites[0]->should_run());
     EXPECT_EQ(1, test_suites[0]->disabled_test_count());
     ASSERT_EQ(4, test_suites[0]->total_test_count());
-    EXPECT_EQ(3, test_suites[0]->successful_test_count());
-    EXPECT_EQ(0, test_suites[0]->failed_test_count());
-    EXPECT_TRUE(test_suites[0]->Passed());
-    EXPECT_FALSE(test_suites[0]->Failed());
 
     EXPECT_STREQ("DISABLED_Test", test_suites[1]->name());
     EXPECT_TRUE(IsNull(test_suites[1]->type_param()));
-    EXPECT_FALSE(test_suites[1]->should_run());
     EXPECT_EQ(1, test_suites[1]->disabled_test_count());
     ASSERT_EQ(1, test_suites[1]->total_test_count());
-    EXPECT_EQ(0, test_suites[1]->successful_test_count());
-    EXPECT_EQ(0, test_suites[1]->failed_test_count());
 
     EXPECT_STREQ("TestSuiteWithCommentTest/0", test_suites[2]->name());
     EXPECT_STREQ(GetTypeName<Types<int>>().c_str(),
                  test_suites[2]->type_param());
-    EXPECT_TRUE(test_suites[2]->should_run());
     EXPECT_EQ(0, test_suites[2]->disabled_test_count());
     ASSERT_EQ(1, test_suites[2]->total_test_count());
-    EXPECT_EQ(1, test_suites[2]->successful_test_count());
-    EXPECT_EQ(0, test_suites[2]->failed_test_count());
-    EXPECT_TRUE(test_suites[2]->Passed());
-    EXPECT_FALSE(test_suites[2]->Failed());
 
     const TestSuite* test_suite = UnitTestHelper::FindTestSuite("ApiTest");
     const TestInfo** tests = UnitTestHelper::GetSortedTests(test_suite);
     EXPECT_STREQ("DISABLED_Dummy1", tests[0]->name());
     EXPECT_STREQ("ApiTest", tests[0]->test_suite_name());
-    EXPECT_FALSE(tests[0]->should_run());
+    EXPECT_EQ(ShouldRunDisabledTest(*tests[0]), tests[0]->should_run());
 
     EXPECT_STREQ("TestSuiteDisabledAccessorsWork", tests[1]->name());
     EXPECT_STREQ("ApiTest", tests[1]->test_suite_name());
     EXPECT_TRUE(IsNull(tests[1]->value_param()));
     EXPECT_TRUE(IsNull(tests[1]->type_param()));
-    EXPECT_TRUE(tests[1]->should_run());
-    EXPECT_TRUE(tests[1]->result()->Passed());
+    EXPECT_EQ(tests[1]->is_reportable(), tests[1]->should_run());
     EXPECT_EQ(0, tests[1]->result()->test_property_count());
 
     EXPECT_STREQ("TestSuiteImmutableAccessorsWork", tests[2]->name());
     EXPECT_STREQ("ApiTest", tests[2]->test_suite_name());
     EXPECT_TRUE(IsNull(tests[2]->value_param()));
     EXPECT_TRUE(IsNull(tests[2]->type_param()));
-    EXPECT_TRUE(tests[2]->should_run());
-    EXPECT_TRUE(tests[2]->result()->Passed());
+    EXPECT_EQ(tests[2]->is_reportable(), tests[2]->should_run());
     EXPECT_EQ(0, tests[2]->result()->test_property_count());
 
     EXPECT_STREQ("UnitTestImmutableAccessorsWork", tests[3]->name());
     EXPECT_STREQ("ApiTest", tests[3]->test_suite_name());
     EXPECT_TRUE(IsNull(tests[3]->value_param()));
     EXPECT_TRUE(IsNull(tests[3]->type_param()));
-    EXPECT_TRUE(tests[3]->should_run());
-    EXPECT_TRUE(tests[3]->result()->Passed());
-    EXPECT_EQ(1, tests[3]->result()->test_property_count());
-    const TestProperty& property = tests[3]->result()->GetTestProperty(0);
-    EXPECT_STREQ("key", property.key());
-    EXPECT_STREQ("value", property.value());
+    EXPECT_EQ(tests[3]->is_reportable(), tests[3]->should_run());
+    const TestResult& result = *tests[3]->result();
+    EXPECT_EQ(tests[3]->should_run() ? 1 : 0, result.test_property_count());
+    if (result.test_property_count() == 1) {
+      const TestProperty& property = result.GetTestProperty(0);
+      EXPECT_STREQ("key", property.key());
+      EXPECT_STREQ("value", property.value());
+    }
 
     delete[] tests;
 
@@ -307,8 +335,7 @@ class FinalSuccessChecker : public Environment {
     EXPECT_STREQ("TestSuiteWithCommentTest/0", tests[0]->test_suite_name());
     EXPECT_TRUE(IsNull(tests[0]->value_param()));
     EXPECT_STREQ(GetTypeName<Types<int>>().c_str(), tests[0]->type_param());
-    EXPECT_TRUE(tests[0]->should_run());
-    EXPECT_TRUE(tests[0]->result()->Passed());
+    EXPECT_EQ(tests[0]->is_reportable(), tests[0]->should_run());
     EXPECT_EQ(0, tests[0]->result()->test_property_count());
 
     delete[] tests;

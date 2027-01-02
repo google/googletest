@@ -220,6 +220,12 @@ if (gtest_build_tests)
     test/gtest-typed-test2_test.cc)
   cxx_test(gtest_unittest gtest_main)
   cxx_test(gtest-unittest-api_test gtest)
+  add_test(NAME gtest-unittest-api_test_filtered
+    COMMAND gtest-unittest-api_test --gtest_fail_if_no_test_selected
+            --gtest_filter=ApiTest.UnitTestImmutableAccessorsWork)
+  add_test(NAME gtest-unittest-api_test_filtered_disabled
+    COMMAND gtest-unittest-api_test --gtest_fail_if_no_test_selected
+            --gtest_filter=DISABLED_Test.Dummy2 --gtest_also_run_disabled_tests)
   cxx_test(gtest_skip_in_environment_setup_test gtest_main)
   cxx_test(gtest_skip_test gtest_main)
 
